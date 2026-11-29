@@ -68,6 +68,27 @@ export function renderVertexCellItem(
         fill="none"
       />
     );
+  } else if (item === "cross") {
+    return (
+      <g>
+        <line
+          x1={centerX - unitSize * 0.3}
+          y1={centerY - unitSize * 0.3}
+          x2={centerX + unitSize * 0.3}
+          y2={centerY + unitSize * 0.3}
+          stroke={color}
+          strokeWidth={unitSize * 0.1}
+        />
+        <line
+          x1={centerX - unitSize * 0.3}
+          y1={centerY + unitSize * 0.3}
+          x2={centerX + unitSize * 0.3}
+          y2={centerY - unitSize * 0.3}
+          stroke={color}
+          strokeWidth={unitSize * 0.1}
+        />
+      </g>
+    );
   } else if (item === "triangle") {
     const shape = [
       [0.2, 0.8],
@@ -206,6 +227,28 @@ export function renderVertexCellItem(
         r={unitSize * 0.4}
         stroke={color}
         fill={color}
+      />
+    );
+  } else if (item === "horizontalWall") {
+    return (
+      <line
+        x1={centerX - unitSize / 2}
+        x2={centerX + unitSize / 2}
+        y1={centerY}
+        y2={centerY}
+        strokeWidth={2}
+        stroke={color}
+      />
+    );
+  } else if (item === "verticalWall") {
+    return (
+      <line
+        x1={centerX}
+        x2={centerX}
+        y1={centerY - unitSize / 2}
+        y2={centerY + unitSize / 2}
+        strokeWidth={2}
+        stroke={color}
       />
     );
   } else if (item === "dottedHorizontalWall") {

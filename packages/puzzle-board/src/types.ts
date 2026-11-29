@@ -59,6 +59,8 @@ export type Item =
   | "dottedSlash"
   | "dottedBackslash"
   | "plus"
+  | "horizontalWall"
+  | "verticalWall"
   | "dottedHorizontalWall"
   | "dottedVerticalWall"
   | "firewalkCellUnknown"
