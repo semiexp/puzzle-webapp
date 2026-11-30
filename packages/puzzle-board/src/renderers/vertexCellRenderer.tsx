@@ -124,7 +124,11 @@ export function renderVertexCellItem(
     item === "arrowUp" ||
     item === "arrowDown" ||
     item === "arrowLeft" ||
-    item === "arrowRight"
+    item === "arrowRight" ||
+    item === "arrowUpLeft" ||
+    item === "arrowUpRight" ||
+    item === "arrowDownLeft" ||
+    item === "arrowDownRight"
   ) {
     const shape = [
       [0.1, 0.1],
@@ -168,7 +172,28 @@ export function renderVertexCellItem(
       dy = centerY + unitSize * (dy - 0.5);
       points.push(String(dx) + "," + String(dy));
     }
-    return <polygon points={points.join(" ")} stroke="none" fill={color} />;
+    let rotation = 0;
+    if (item === "arrowUpLeft") {
+      rotation = -135;
+    } else if (item === "arrowUpRight") {
+      rotation = -45;
+    } else if (item === "arrowDownLeft") {
+      rotation = 135;
+    } else if (item === "arrowDownRight") {
+      rotation = 45;
+    }
+    return (
+      <polygon
+        points={points.join(" ")}
+        stroke="none"
+        fill={color}
+        transform={
+          rotation === 0
+            ? undefined
+            : `rotate(${rotation} ${centerX} ${centerY})`
+        }
+      />
+    );
   } else if (item === "aboloUpperLeft") {
     return (
       <polygon
