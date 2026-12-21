@@ -1,0 +1,8 @@
+{
+  "puzzle": "heyawake",
+  "borders": {
+    "horizontal": [[true, true, true]],
+    "vertical": [[true, false], [true, false]]
+  },
+  "clues": [1, 0, null, 1]
+}

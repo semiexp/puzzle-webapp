@@ -1,0 +1,12 @@
+[package]
+name = "solver"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cspuz_rs = { path = "../../../../cspuz_core/cspuz_rs", default-features = false }
+cspuz_rs_puzzles = { path = "../../../../cspuz_core/cspuz_rs_puzzles" }
+cspuz_solver_backend = { path = "../../../../cspuz_core/cspuz_solver_backend" }
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

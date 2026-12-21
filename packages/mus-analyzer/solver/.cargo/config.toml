@@ -1,0 +1,7 @@
+[target.wasm32-unknown-emscripten]
+# cspuz_solver_backend also builds a cdylib. Its wrapper removes -sSIDE_MODULE=2.
+linker = "../../../../cspuz_core/util/emcc_wrapper"
+rustflags = [
+    "-C", "panic=abort",
+    "-C", "link-args=-sMODULARIZE=1 -sALLOW_MEMORY_GROWTH=1 -sFILESYSTEM=0 -sENVIRONMENT=worker -sEXPORT_ES6=1 -sSINGLE_FILE=1 -sDEFAULT_TO_CXX=1 -sSTACK_SIZE=4194304",
+]

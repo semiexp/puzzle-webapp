@@ -1,0 +1,7 @@
+{
+  "puzzle": "slitherlink",
+  "clues": [[4]],
+  "rule_weights": {"0": 8, "5": 0},
+  "separate_premises": [5],
+  "search": {"targets_per_pool": 2, "scan_single_rules": true}
+}

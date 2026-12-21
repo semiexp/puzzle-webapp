@@ -1,0 +1,36 @@
+{
+  "name": "mus-analyzer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "pnpm run build-solver && tsc -b && vite build",
+    "build-solver": "cd solver && cargo build --release --locked --bin solver --target wasm32-unknown-emscripten && cp target/wasm32-unknown-emscripten/release/solver.js ../src/solver.js",
+    "test": "cargo test --release --locked --manifest-path solver/Cargo.toml",
+    "format": "prettier --write src/",
+    "format-check": "prettier --check src/",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "puzzle-board": "workspace:*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@types/node": "^24.6.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^5.0.4",
+    "eslint": "^9.36.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.22",
+    "globals": "^16.4.0",
+    "prettier": "^3.5.3",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.45.0",
+    "vite": "^7.1.7"
+  }
+}
