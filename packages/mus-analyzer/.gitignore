@@ -1,0 +1,7 @@
+/node_modules/
+/dist/
+/solver/target/
+/src/solver.js
+
+# Solver output from local CLI runs
+**/trace.json
