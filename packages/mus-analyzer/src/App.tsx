@@ -64,6 +64,7 @@ export default function App() {
   const [trace, setTrace] = useState<Trace>();
   const [position, go] = useState(0);
   const worker = useRef<Worker | null>(null);
+  const helpDialog = useRef<HTMLDialogElement>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => () => worker.current?.terminate(), []);
@@ -102,16 +103,18 @@ export default function App() {
     }
   }
 
+  const musAnalyzerWebappVersion = document
+    .querySelector('meta[name="revision-mus-analyzer"]')
+    ?.getAttribute("content");
+  const cspuzCoreVersion = document
+    .querySelector('meta[name="revision-cspuz-core"]')
+    ?.getAttribute("content");
+  const buildDate = document
+    .querySelector('meta[name="build-date"]')
+    ?.getAttribute("content");
+
   return (
     <>
-      <header>
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            ∷
-          </span>{" "}
-          MUS Analyzer
-        </div>
-      </header>
       <main>
         <form className="url-form" onSubmit={analyze}>
           <label htmlFor="puzzle-url">問題 URL</label>
@@ -137,7 +140,64 @@ export default function App() {
               解析する
             </button>
           )}
+          <button
+            type="button"
+            className="help-button"
+            aria-label="ヘルプ"
+            aria-haspopup="dialog"
+            onClick={() => helpDialog.current?.showModal()}
+          >
+            ?
+          </button>
         </form>
+        <dialog
+          ref={helpDialog}
+          className="help-dialog"
+          aria-labelledby="help-title"
+        >
+          <div className="panel-head">
+            <h2 id="help-title">MUS Analyzer の使い方</h2>
+            <form method="dialog">
+              <button type="submit">閉じる</button>
+            </form>
+          </div>
+          <div className="details">
+            <h3>問題を解析する</h3>
+            <p>
+              puzz.link の問題 URL を入力し、「解析する」を押します。
+              スリザーリンク、ヤジリン、へやわけに対応しています。
+            </p>
+            <h3>解答過程をたどる</h3>
+            <p>
+              「次へ」「前へ」で一手ずつ進んだり戻ったりできます。
+              スライダーで好きなステップに移動できます。
+            </p>
+            <h3>推論の根拠を確認する</h3>
+            <p>
+              「今回の結論」には、その手で新たに確定した内容が表示されます。
+              「根拠となる制約」と「使った確定事項」を見ると、なぜその結論になるのかを確認できます。
+            </p>
+            <h3>免責事項</h3>
+            <p>
+              このツールを使用することによって生じたいかなる問題についても、作者は責任を負わないものとします。
+            </p>
+            <p className="note">
+              <a href="licenses.txt">ライセンス情報</a>
+              <br />
+              <a href="https://github.com/semiexp/puzzle-webapp">
+                MUS Analyzer
+              </a>{" "}
+              バージョン: {musAnalyzerWebappVersion ?? "不明"}
+              <br />
+              <a href="https://github.com/semiexp/cspuz_core">
+                cspuz-core
+              </a>{" "}
+              バージョン: {cspuzCoreVersion ?? "不明"}
+              <br />
+              ビルド日時: {buildDate ?? "不明"}
+            </p>
+          </div>
+        </dialog>
         {error && (
           <p className="error" role="alert">
             {error}

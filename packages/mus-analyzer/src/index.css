@@ -42,11 +42,6 @@ button.primary {
 button.primary:hover:enabled {
   background: #0e554e;
 }
-header {
-  background: #fff;
-  border-bottom: 1px solid #d9e1dd;
-}
-.brand,
 main {
   max-width: 1190px;
   margin: auto;
@@ -59,25 +54,6 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-.brand {
-  min-height: 72px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  font-size: 20px;
-}
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 31px;
-  height: 31px;
-  border: 3px solid #146b61;
-  border-radius: 8px 8px 2px 8px;
-  color: #146b61;
-  line-height: 1;
 }
 .url-form {
   display: flex;
@@ -94,6 +70,24 @@ main {
   padding: 0.6rem;
   border: 1px solid #b7c8c0;
   border-radius: 0.5rem;
+}
+.help-button {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+  color: #146b61;
+}
+.help-dialog {
+  width: min(32rem, 90vw);
+  padding: 0;
+  border: 1px solid #d8e0dc;
+  border-radius: 14px;
+  color: inherit;
+}
+.help-dialog::backdrop {
+  background: rgb(35 59 64 / 40%);
 }
 .heading {
   margin: 30px 0 26px;
@@ -276,9 +270,5 @@ footer {
   }
   .board-paper {
     min-height: 220px;
-  }
-  .brand {
-    min-height: 60px;
-    font-size: 0.95rem;
   }
 }
