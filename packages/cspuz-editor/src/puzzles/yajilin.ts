@@ -1,4 +1,5 @@
 import type { Board, BoardItem, Item } from "puzzle-board";
+import { isClick } from "../editor.ts";
 import type { Cell, Direction, Mode, Puzzle, Size, Stroke } from "../editor.ts";
 
 type Clue = { direction: Direction; count: number } | "?";
@@ -9,6 +10,7 @@ type Yajilin = Size & { clues: (Clue | null)[]; answer: Answer[] };
 type Tool = "standard" | "arrow" | "number" | "erase" | "line" | Mark;
 
 const directions: Direction[] = ["up", "right", "down", "left"];
+const marks: (Mark | undefined)[] = [undefined, "black", "white"];
 const arrows: Record<Direction, Item> = {
   up: "sideArrowUp",
   right: "sideArrowRight",
@@ -73,7 +75,16 @@ function setMark(state: Yajilin, i: number, mark?: Mark): Yajilin {
   return { ...state, answer: next };
 }
 
-function editClue(state: Yajilin, tool: Tool, { path, direction }: Stroke) {
+function cycle<T>(values: T[], current: T, reverse = false) {
+  const step = reverse ? values.length - 1 : 1;
+  return values[(values.indexOf(current) + step) % values.length];
+}
+
+function editClue(
+  state: Yajilin,
+  tool: Tool,
+  { path, direction, rightButton }: Stroke,
+) {
   const i = index(state, path[0]);
   const clue = state.clues[i];
   const current =
@@ -83,17 +94,20 @@ function editClue(state: Yajilin, tool: Tool, { path, direction }: Stroke) {
   if (tool === "arrow") {
     const next =
       clue && clue !== "?"
-        ? directions[(directions.indexOf(clue.direction) + 1) % 4]
-        : "up";
+        ? cycle(directions, clue.direction, rightButton)
+        : rightButton
+          ? "left"
+          : "up";
     return setClue(state, i, { ...current, direction: next });
   }
-  if (!clue) return setClue(state, i, current);
-  if (clue === "?") return setClue(state, i, null);
-  return setClue(
-    state,
-    i,
-    clue.count >= maxCount(state) ? "?" : { ...clue, count: clue.count + 1 },
-  );
+  const max = maxCount(state);
+  if (!clue) return setClue(state, i, rightButton ? "?" : current);
+  if (clue === "?")
+    return setClue(state, i, rightButton ? { ...current, count: max } : null);
+  const count = clue.count + (rightButton ? -1 : 1);
+  if (count < 0) return setClue(state, i, null);
+  if (count > max) return setClue(state, i, "?");
+  return setClue(state, i, { ...clue, count });
 }
 
 function drawLine(state: Yajilin, path: Cell[]) {
@@ -117,20 +131,15 @@ function drawLine(state: Yajilin, path: Cell[]) {
   return draw === undefined ? state : { ...state, answer };
 }
 
-function editAnswer(state: Yajilin, tool: Tool, path: Cell[]) {
+function editAnswer(state: Yajilin, tool: Tool, { path, rightButton }: Stroke) {
   const i = index(state, path[0]);
   if (state.clues[i]) return state;
   if (tool === "line" || (tool === "standard" && path.length > 1))
     return drawLine(state, path);
 
   const old = state.answer[i].mark;
-  if (tool === "standard") {
-    return setMark(
-      state,
-      i,
-      old === "black" ? "white" : old === "white" ? undefined : "black",
-    );
-  }
+  if (tool === "standard")
+    return setMark(state, i, cycle(marks, old, rightButton));
   if (tool === "black" || tool === "white") {
     const mark = old === tool ? undefined : tool;
     return path.reduce((s, cell) => setMark(s, index(s, cell), mark), state);
@@ -217,9 +226,9 @@ export const yajilin: Puzzle<Yajilin, Tool> = {
   name: "ヤジリン",
   instructions: {
     problem:
-      "クリックでマスを選択し、同じマスをもう一度クリックすると数字が進みます。数字キーや「?」でも入力できます。ドラッグで矢印の向きを決めます。解答にヒントを重ねると、その部分の解答が薄く表示されます。",
+      "マスを選択し、左クリックで数字を1つ進め、右クリックで1つ戻します。数字キーや「?」でも入力できます。矢印ツールでは左クリックで時計回り、右クリックで反時計回りに回転します。ドラッグで矢印の向きを決めます。解答にヒントを重ねると、その部分の解答が薄く表示されます。",
     answer:
-      "マスの中心をつなぐようにドラッグして線を引きます。線をなぞると消せます。クリックで黒マス、白マス（点）、空白の順に切り替わります。",
+      "マスの中心をつなぐようにドラッグして線を引きます。線をなぞると消せます。標準ツールでは左クリックで空白→黒マス→白マス（点）→空白、右クリックで逆順に切り替わります。",
   },
   tools: {
     problem: [
@@ -283,17 +292,21 @@ export const yajilin: Puzzle<Yajilin, Tool> = {
   stroke(state, mode, tool, stroke) {
     const { path } = stroke;
     const cursor = path[path.length - 1];
-    if (stroke.erase || tool === "erase")
+    if (
+      stroke.erase ||
+      tool === "erase" ||
+      (stroke.rightButton && !isClick(mode, stroke))
+    )
       return { state: erase(state, mode, path), cursor };
     if (mode === "problem")
       return { state: editClue(state, tool, stroke), cursor: path[0] };
-    return { state: editAnswer(state, tool, path), cursor };
+    return { state: editAnswer(state, tool, stroke), cursor };
   },
   input(state, mode, cursor, key) {
     const i = index(state, cursor);
     if (mode === "answer") {
-      if (key === "x") return editAnswer(state, "black", [cursor]);
-      if (key === ".") return editAnswer(state, "white", [cursor]);
+      if (key === "x") return editAnswer(state, "black", { path: [cursor] });
+      if (key === ".") return editAnswer(state, "white", { path: [cursor] });
       return state;
     }
     if (key === "?") return setClue(state, i, "?");

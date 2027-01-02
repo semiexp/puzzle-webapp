@@ -113,7 +113,7 @@ export function BoardView<S extends Size, T extends string>({
       origin,
       path: [cell],
       pointerId: event.pointerId,
-      erase: event.button === 2,
+      rightButton: event.button === 2,
     });
   }
 

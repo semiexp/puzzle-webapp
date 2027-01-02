@@ -11,6 +11,7 @@ export type Stroke = {
   // without leaving the starting cell.
   path: Cell[];
   direction?: Direction;
+  rightButton?: boolean;
   erase?: boolean;
 };
 

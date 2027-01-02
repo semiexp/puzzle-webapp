@@ -332,8 +332,10 @@ function Editor<S extends Size, T extends string>({
             <dt>Shift + 矢印キー</dt>
             <dd>標準ツールでドラッグ</dd>
             <dt>スペース</dt>
-            <dd>クリックと同じ操作</dd>
-            <dt>右クリック / Delete</dt>
+            <dd>左クリックと同じ操作</dd>
+            <dt>右ドラッグ</dt>
+            <dd>なぞったマスを消去</dd>
+            <dt>Delete / Backspace</dt>
             <dd>選択したマスを消去</dd>
             <dt>Ctrl / ⌘ + Z</dt>
             <dd>元に戻す</dd>
