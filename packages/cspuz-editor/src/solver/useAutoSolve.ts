@@ -26,16 +26,9 @@ export function useAutoSolve<S>(
 
   useEffect(() => {
     if (request === null) return;
-    let cancel: (() => void) | undefined;
-    const timer = setTimeout(() => {
-      cancel = client.startRequest<SolveResult>(request, (result) =>
-        setLast({ request, result }),
-      );
-    }, 100);
-    return () => {
-      clearTimeout(timer);
-      cancel?.();
-    };
+    return client.startRequest<SolveResult>(request, (result) =>
+      setLast({ request, result }),
+    );
   }, [client, request]);
 
   if (request === null) return { status: "off" };
