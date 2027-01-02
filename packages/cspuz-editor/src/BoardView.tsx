@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent, Ref } from "react";
 import { renderBoardItems } from "puzzle-board";
 import {
@@ -71,6 +71,7 @@ function move(drag: Drag, p: Cell, size: Size): Drag {
 type Props<S extends Size, T extends string> = {
   puzzle: Puzzle<S, T>;
   state: S;
+  scale: number;
   mode: Mode;
   tool: T;
   cursor: Cell;
@@ -83,6 +84,7 @@ type Props<S extends Size, T extends string> = {
 export function BoardView<S extends Size, T extends string>({
   puzzle,
   state,
+  scale,
   mode,
   tool,
   cursor,
@@ -92,6 +94,11 @@ export function BoardView<S extends Size, T extends string>({
   boardRef,
 }: Props<S, T>) {
   const [drag, setDrag] = useState<Drag>();
+  const selection = useRef<SVGRectElement>(null);
+
+  useLayoutEffect(() => {
+    selection.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [cursor.x, cursor.y, scale]);
 
   function start(event: PointerEvent<SVGSVGElement>) {
     if (drag || !event.isPrimary || (event.button !== 0 && event.button !== 2))
@@ -190,6 +197,8 @@ export function BoardView<S extends Size, T extends string>({
       tabIndex={0}
       role="application"
       aria-label={`${puzzle.name}の盤面、${selected.y + 1}行${selected.x + 1}列を選択中`}
+      width={svgWidth * scale}
+      height={svgHeight * scale}
       viewBox={`0 0 ${svgWidth} ${svgHeight}`}
       onPointerDown={start}
       onPointerMove={(event) => {
@@ -204,6 +213,7 @@ export function BoardView<S extends Size, T extends string>({
     >
       {component}
       <rect
+        ref={selection}
         className="selection"
         x={selected.x * unitSize + 3}
         y={selected.y * unitSize + 3}

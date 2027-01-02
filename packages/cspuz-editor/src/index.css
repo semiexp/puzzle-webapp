@@ -188,16 +188,11 @@ main {
 }
 
 .workspace {
-  --available: 100vw - 220px;
   --frame: 17px;
-  --side: clamp(406px, 100svh - 304px, 542px);
-  --drawing: max(20px * var(--columns), var(--side) * min(var(--ratio), 1.25));
-  --width: calc(
-    min(var(--available), var(--drawing) + 2 * var(--frame)) * var(--zoom)
-  );
   flex: none;
-  width: max(min(500px, 100%), var(--width));
-  min-width: 0;
+  width: max-content;
+  min-width: min(500px, 100%);
+  max-width: 100%;
   margin: auto;
 }
 
@@ -253,7 +248,8 @@ h1 {
   display: grid;
   grid-template-columns: 0 minmax(0, 1fr);
   align-items: start;
-  width: var(--width);
+  width: max-content;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -283,6 +279,9 @@ h1 {
   color: #1c51da;
 }
 .paper {
+  max-height: max(320px, 100svh - 264px);
+  overflow: auto;
+  scroll-padding: var(--frame);
   padding: var(--frame);
   background: white;
   border-radius: 13px;
@@ -292,9 +291,26 @@ h1 {
     0 12px 28px #2338580c;
 }
 
+/* Keep a strip of the frame available for panning while touches on the grid draw. */
+@media (any-pointer: coarse) {
+  .paper {
+    padding-top: 0;
+    scroll-padding-top: 30px;
+  }
+  .paper::before {
+    content: "";
+    display: block;
+    position: sticky;
+    top: 0;
+    left: 0;
+    height: 22px;
+    margin: 0 calc(-1 * var(--frame)) 8px;
+    background: white;
+  }
+}
+
 .board {
   display: block;
-  width: 100%;
   overflow: visible;
   cursor: crosshair;
   touch-action: none;
@@ -439,9 +455,6 @@ footer button {
   main {
     padding: 28px 22px 40px 100px;
   }
-  .workspace {
-    --available: 100vw - 122px;
-  }
   .controls {
     gap: 6px;
   }
@@ -478,7 +491,6 @@ footer button {
     padding: 24px 14px 36px;
   }
   .workspace {
-    --available: 100vw - 96px;
     --frame: 10px;
     margin: 0 auto;
     width: 100%;
@@ -511,7 +523,6 @@ footer button {
     border-radius: 10px;
   }
   .canvas {
-    width: calc(var(--width) + 68px);
     grid-template-columns: 68px minmax(0, 1fr);
   }
   .toolbox {
@@ -529,6 +540,7 @@ footer button {
     width: 21px;
   }
   .paper {
+    max-height: max(320px, 100svh - 220px);
     border-radius: 10px;
   }
   .hints {

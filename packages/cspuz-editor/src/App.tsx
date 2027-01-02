@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BoardView } from "./BoardView.tsx";
 import { Icon } from "./Icon.tsx";
 import type { Cell, Mode, Puzzle, Size } from "./editor.ts";
@@ -64,6 +64,10 @@ function Editor<S extends Size, T extends string>({
   const { state, cursor, mode } = current;
   const active = puzzle.tools[mode].find((t) => t.id === tools[mode])!;
 
+  function focusBoard() {
+    board.current?.focus({ preventScroll: true });
+  }
+
   function edit(next: S, position: Cell, nextMode = mode) {
     if (state !== next) {
       setPast([...past.slice(-99), current]);
@@ -77,7 +81,7 @@ function Editor<S extends Size, T extends string>({
     setCurrent(past[past.length - 1]);
     setPast(past.slice(0, -1));
     setFuture([...future, current]);
-    board.current?.focus();
+    focusBoard();
   }
 
   function redo() {
@@ -85,7 +89,7 @@ function Editor<S extends Size, T extends string>({
     setCurrent(future[future.length - 1]);
     setFuture(future.slice(0, -1));
     setPast([...past, current]);
-    board.current?.focus();
+    focusBoard();
   }
 
   function openNewBoard() {
@@ -163,16 +167,7 @@ function Editor<S extends Size, T extends string>({
       </header>
 
       <main>
-        <div
-          className="workspace"
-          style={
-            {
-              "--zoom": zoom / 100,
-              "--ratio": state.width / state.height,
-              "--columns": state.width,
-            } as CSSProperties
-          }
-        >
+        <div className="workspace">
           <div className="controls">
             <h1>{puzzle.name}</h1>
             <button
@@ -190,7 +185,7 @@ function Editor<S extends Size, T extends string>({
                   aria-pressed={mode === id}
                   onClick={() => {
                     setCurrent({ ...current, mode: id });
-                    board.current?.focus();
+                    focusBoard();
                   }}
                 >
                   <Icon name={id} size={17} />
@@ -224,7 +219,7 @@ function Editor<S extends Size, T extends string>({
                   aria-pressed={active.id === t.id}
                   onClick={() => {
                     setTools({ ...tools, [mode]: t.id });
-                    board.current?.focus();
+                    focusBoard();
                   }}
                 >
                   <Icon name={t.icon} size={24} />
@@ -237,6 +232,7 @@ function Editor<S extends Size, T extends string>({
                 key={`${state.width}x${state.height}`}
                 puzzle={puzzle}
                 state={state}
+                scale={zoom / 100}
                 mode={mode}
                 cursor={cursor}
                 tool={active.id}
@@ -262,11 +258,7 @@ function Editor<S extends Size, T extends string>({
         </div>
       </main>
 
-      <dialog
-        ref={newBoard}
-        aria-labelledby="new-title"
-        onClose={() => board.current?.focus()}
-      >
+      <dialog ref={newBoard} aria-labelledby="new-title" onClose={focusBoard}>
         <form
           method="dialog"
           onSubmit={(e) => {
