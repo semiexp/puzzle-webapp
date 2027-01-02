@@ -11,7 +11,6 @@ test('manual answers only affect the request when opted in', () => {
   const marked = yajilin.input(board, 'answer', cell, 'x')
   const request = solveRequest(yajilin.solver, marked, false)
   assert.deepEqual(request, {
-    version: 1,
     operation: 'solve',
     puzzle: 'yajilin',
     input: { width: 3, height: 2, clues: board.clues },

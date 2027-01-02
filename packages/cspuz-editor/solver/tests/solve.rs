@@ -6,7 +6,7 @@ fn send(request: Value) -> Value {
 }
 
 fn solve(input: Value) -> Value {
-    send(json!({"version": 1, "operation":"solve", "puzzle":"yajilin", "input":input}))
+    send(json!({"operation":"solve", "puzzle":"yajilin", "input":input}))
 }
 
 fn blank(width: usize, height: usize) -> Value {
@@ -87,15 +87,11 @@ fn no_empty_loop_or_disconnected_cycles() {
 #[test]
 fn rejects_invalid_envelopes_and_boards() {
     assert_eq!(
-        send(json!({"version":2,"operation":"solve","puzzle":"yajilin","input":blank(2,2)}))["status"],
+        send(json!({"operation":"other","puzzle":"yajilin","input":blank(2,2)}))["status"],
         "error"
     );
     assert_eq!(
-        send(json!({"version":1,"operation":"other","puzzle":"yajilin","input":blank(2,2)}))["status"],
-        "error"
-    );
-    assert_eq!(
-        send(json!({"version":1,"operation":"solve","puzzle":"unknown","input":{}}))["status"],
+        send(json!({"operation":"solve","puzzle":"unknown","input":{}}))["status"],
         "error"
     );
     assert_eq!(solve(blank(1, 2))["status"], "error");

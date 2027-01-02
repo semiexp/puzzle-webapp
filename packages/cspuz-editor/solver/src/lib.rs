@@ -5,7 +5,6 @@ use serde_json::json;
 
 #[derive(Deserialize)]
 struct Request {
-    version: u8,
     operation: Operation,
     #[serde(flatten)]
     puzzle: puzzles::Puzzle,
@@ -26,9 +25,6 @@ enum SolveResult<F> {
 
 fn dispatch(input: &[u8]) -> Result<Vec<u8>, String> {
     let request: Request = serde_json::from_slice(input).map_err(|e| e.to_string())?;
-    if request.version != 1 {
-        return Err("unsupported protocol version".into());
-    }
     match request.operation {
         Operation::Solve => request.puzzle.solve(),
     }
