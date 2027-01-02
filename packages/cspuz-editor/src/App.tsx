@@ -1,10 +1,21 @@
 import { useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { BoardView } from "./BoardView.tsx";
 import { Icon } from "./Icon.tsx";
 import type { Cell, Mode, Puzzle, Size } from "./editor.ts";
 import { yajilin } from "./puzzles/yajilin.ts";
 import { useSolver } from "./solver/useSolver.ts";
+
+function preserveEditorFocus(event: MouseEvent) {
+  if (event.button !== 0 || !(event.target instanceof Element)) return;
+  if (!event.target.closest("button, .solver-options label")) return;
+
+  // Cancel mouse focus, keeping clicks and Tab navigation intact.
+  event.preventDefault();
+  // A menu still needs its blur event to close on an outside click.
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest(".menu")) active.blur();
+}
 
 function Menu({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -68,7 +79,6 @@ function Editor<S extends Size, T extends string>({
   const [includeAnswer, setIncludeAnswer] = useState(false);
   const newBoard = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLDialogElement>(null);
-  const board = useRef<SVGSVGElement>(null);
   const { state, cursor, mode } = current;
   const { autoSolve, solution, start, stop } = useSolver(
     puzzle.solver,
@@ -76,10 +86,6 @@ function Editor<S extends Size, T extends string>({
     includeAnswer,
   );
   const active = puzzle.tools[mode].find((t) => t.id === tools[mode])!;
-
-  function focusBoard() {
-    board.current?.focus({ preventScroll: true });
-  }
 
   function edit(next: S, position: Cell, nextMode = mode) {
     if (state !== next) {
@@ -94,7 +100,6 @@ function Editor<S extends Size, T extends string>({
     setCurrent(past[past.length - 1]);
     setPast(past.slice(0, -1));
     setFuture([...future, current]);
-    focusBoard();
   }
 
   function redo() {
@@ -102,7 +107,6 @@ function Editor<S extends Size, T extends string>({
     setCurrent(future[future.length - 1]);
     setFuture(future.slice(0, -1));
     setPast([...past, current]);
-    focusBoard();
   }
 
   function openNewBoard() {
@@ -152,7 +156,7 @@ function Editor<S extends Size, T extends string>({
             </button>
           </Menu>
         </nav>
-        <div className="actions">
+        <div className="actions" onMouseDown={preserveEditorFocus}>
           <button
             aria-label="元に戻す"
             title="元に戻す (Ctrl+Z)"
@@ -180,7 +184,7 @@ function Editor<S extends Size, T extends string>({
       </header>
 
       <main>
-        <div className="workspace">
+        <div className="workspace" onMouseDown={preserveEditorFocus}>
           <div className="controls">
             <h1>{puzzle.name}</h1>
             <button
@@ -196,10 +200,7 @@ function Editor<S extends Size, T extends string>({
                 <button
                   key={id}
                   aria-pressed={mode === id}
-                  onClick={() => {
-                    setCurrent({ ...current, mode: id });
-                    focusBoard();
-                  }}
+                  onClick={() => setCurrent({ ...current, mode: id })}
                 >
                   <Icon name={id} size={17} />
                   {modes[id]}
@@ -238,7 +239,15 @@ function Editor<S extends Size, T extends string>({
                 {solverMessages[solution.status]}
               </span>
             )}
-            <label>
+            <label
+              onClick={(e) => {
+                // Native label activation would also focus the checkbox.
+                if (e.detail > 0 && e.target === e.currentTarget) {
+                  e.preventDefault();
+                  e.currentTarget.control?.click();
+                }
+              }}
+            >
               <input
                 type="checkbox"
                 checked={includeAnswer}
@@ -257,10 +266,7 @@ function Editor<S extends Size, T extends string>({
                 <button
                   key={t.id}
                   aria-pressed={active.id === t.id}
-                  onClick={() => {
-                    setTools({ ...tools, [mode]: t.id });
-                    focusBoard();
-                  }}
+                  onClick={() => setTools({ ...tools, [mode]: t.id })}
                 >
                   <Icon name={t.icon} size={24} />
                   {t.name}
@@ -280,7 +286,6 @@ function Editor<S extends Size, T extends string>({
                 onEdit={edit}
                 onUndo={undo}
                 onRedo={redo}
-                boardRef={board}
               />
             </div>
           </div>
@@ -299,7 +304,7 @@ function Editor<S extends Size, T extends string>({
         </div>
       </main>
 
-      <dialog ref={newBoard} aria-labelledby="new-title" onClose={focusBoard}>
+      <dialog ref={newBoard} aria-labelledby="new-title">
         <form
           method="dialog"
           onSubmit={(e) => {

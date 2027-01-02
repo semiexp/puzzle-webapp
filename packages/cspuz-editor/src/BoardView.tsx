@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { PointerEvent, Ref } from "react";
+import type { PointerEvent } from "react";
 import { renderBoardItems } from "puzzle-board";
 import type { BoardItem } from "puzzle-board";
 import {
@@ -82,7 +82,6 @@ type Props<S extends Size, T extends string> = {
   onEdit: (state: S, cursor: Cell) => void;
   onUndo: () => void;
   onRedo: () => void;
-  boardRef: Ref<SVGSVGElement>;
 };
 
 export function BoardView<S extends Size, T extends string>({
@@ -96,7 +95,6 @@ export function BoardView<S extends Size, T extends string>({
   onEdit,
   onUndo,
   onRedo,
-  boardRef,
 }: Props<S, T>) {
   const [drag, setDrag] = useState<Drag>();
   const selection = useRef<SVGRectElement>(null);
@@ -201,7 +199,6 @@ export function BoardView<S extends Size, T extends string>({
 
   return (
     <svg
-      ref={boardRef}
       className="board"
       tabIndex={0}
       role="application"
