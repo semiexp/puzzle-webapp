@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { applyPointerStroke, extendPath, isClick } from '../src/editor.ts'
+import { applyPointerStroke, edgeNeighbor, extendPath, isClick } from '../src/editor.ts'
 import { yajilin } from '../src/puzzles/yajilin.ts'
 
 const empty = yajilin.create({ width: 5, height: 3 })
@@ -81,6 +81,60 @@ test('a fast stroke draws adjacent segments and tracing backwards removes them',
   const erased = yajilin.stroke(drawn, 'answer', 'line', { path: path.toReversed() }).state
   assert.equal(yajilin.board(erased, 'answer').data.length, 0)
   assert.equal(yajilin.board(drawn, 'answer').data.length, 3)
+})
+
+test('clicks on either side of an internal edge toggle the same cross', () => {
+  for (const tool of ['standard', 'line'] as const) {
+    for (const [from, to, point, reverse] of [
+      [a, b, { x: 0.95, y: 1.5 }, { x: 1.05, y: 1.5 }],
+      [b, c, { x: 1.5, y: 1.95 }, { x: 1.5, y: 2.05 }],
+    ] as const) {
+      assert.deepEqual(edgeNeighbor(empty, point), to)
+      const crossed = yajilin.stroke(empty, 'answer', tool, {
+        path: [from], edgeNeighbor: edgeNeighbor(empty, point),
+      }).state
+      assert.deepEqual(yajilin.board(crossed, 'answer').data.map(e => e.item), ['cross'])
+      const erased = yajilin.stroke(crossed, 'answer', tool, {
+        path: [to], edgeNeighbor: edgeNeighbor(empty, reverse),
+      }).state
+      assert.deepEqual(yajilin.board(erased, 'answer').data, [])
+    }
+  }
+  assert.equal(edgeNeighbor(empty, { x: 0.5, y: 1.5 }), undefined)
+  assert.equal(edgeNeighbor(empty, { x: 0.01, y: 1.5 }), undefined)
+})
+
+test('dragging takes priority over the starting edge and preserves cell marks', () => {
+  const white = yajilin.input(empty, 'answer', b, '.')
+  const stroke = { path: [b, c], edgeNeighbor: a }
+  for (const rightButton of [false, true]) {
+    const result = yajilin.stroke(white, 'answer', 'standard', { ...stroke, rightButton }).state
+    assert.equal(result.answer[5].right, undefined)
+    assert.deepEqual(result.answer[6], { mark: 'white', down: !rightButton })
+  }
+})
+
+test('crosses toggle on both edge orientations and erase back to unknown', () => {
+  const crossed = yajilin.stroke(empty, 'answer', 'standard', { path: [c, b, a], rightButton: true }).state
+  assert.deepEqual(crossed.answer[5], { right: false })
+  assert.deepEqual(crossed.answer[6], { down: false })
+  assert.deepEqual(yajilin.board(crossed, 'answer').data.map(({ x, y, item }) => [x, y, item]), [
+    [2, 3, 'cross'], [3, 4, 'cross'],
+  ])
+  const erased = yajilin.stroke(crossed, 'answer', 'line', { path: [a, b, c], rightButton: true }).state
+  assert.equal(JSON.stringify(erased.answer), JSON.stringify(empty.answer))
+  const cleared = yajilin.stroke(crossed, 'answer', 'erase', { path: [b] }).state
+  assert.equal(JSON.stringify(cleared.answer), JSON.stringify(empty.answer))
+  assert.deepEqual(empty.answer[5], {})
+})
+
+test('lines and crosses replace each other and erasing only removes the selected kind', () => {
+  const line = yajilin.stroke(empty, 'answer', 'standard', { path: [a, b, c] }).state
+  const mixed = yajilin.stroke(line, 'answer', 'line', { path: [a, b], rightButton: true }).state
+  const erased = yajilin.stroke(mixed, 'answer', 'standard', { path: [a, b, c], rightButton: true }).state
+  assert.equal(erased.answer[5].right, undefined)
+  assert.equal(erased.answer[6].down, true)
+  assert.deepEqual(yajilin.stroke(mixed, 'answer', 'line', { path: [a, b] }).state, line)
 })
 
 test('problem mode keeps every answer visible, including under new clues', () => {

@@ -59,6 +59,18 @@ test('manual answers only affect the request when opted in', () => {
   assert.equal(marked.answer[0].mark, 'black')
 })
 
+test('manual crosses are optional constraints and take precedence over the solver overlay', () => {
+  const path = [{ x: 1, y: 0 }, cell, { x: 0, y: 1 }]
+  const crossed = yajilin.stroke(board, 'answer', 'standard', { path, rightButton: true }).state
+  assert.equal(requestFor(crossed), requestFor(board))
+  assert.deepEqual(JSON.parse(requestFor(crossed, true)).input.answer[0], { right: false, down: false })
+  assert.deepEqual(yajilin.solver.overlay(crossed, {
+    black: [[null, null, null], [null, null, null]],
+    horizontal: [[true, null], [null, null]],
+    vertical: [[false, null, null]],
+  }), [])
+})
+
 test('the overlay distinguishes unknown facts, absent edges and both line orientations', () => {
   const facts = {
     black: [[false, false, true], [false, false, null]],

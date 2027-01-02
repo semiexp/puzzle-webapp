@@ -1,6 +1,6 @@
 use crate::SolveResult;
 use cspuz_rs::graph::{self, BoolGridEdges};
-use cspuz_rs::solver::{BoolVarArray2D, OwnedPartialModel, Solver};
+use cspuz_rs::solver::{BoolVarArray2D, OwnedPartialModel, Solver, bool_constant};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -30,10 +30,8 @@ enum Mark {
 #[derive(Deserialize)]
 struct Entry {
     mark: Option<Mark>,
-    #[serde(default)]
-    right: bool,
-    #[serde(default)]
-    down: bool,
+    right: Option<bool>,
+    down: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -58,8 +56,8 @@ impl Input {
                 return Err("invalid answer length");
             }
             for (i, cell) in answer.iter().enumerate() {
-                if (cell.right && (i + 1) % self.width == 0)
-                    || (cell.down && i + self.width >= size)
+                if (cell.right.is_some() && (i + 1) % self.width == 0)
+                    || (cell.down.is_some() && i + self.width >= size)
                 {
                     return Err("edge extends outside board");
                 }
@@ -116,12 +114,11 @@ impl Variables {
             Some(Mark::White) => solver.add_expr(self.on_loop.at(pos)),
             None => {}
         }
-        // An erased line in the editor is unknown, not a forbidden edge.
-        if entry.right {
-            solver.add_expr(self.edges.horizontal.at(pos));
+        if let Some(right) = entry.right {
+            solver.add_expr(self.edges.horizontal.at(pos).iff(bool_constant(right)));
         }
-        if entry.down {
-            solver.add_expr(self.edges.vertical.at(pos));
+        if let Some(down) = entry.down {
+            solver.add_expr(self.edges.vertical.at(pos).iff(bool_constant(down)));
         }
     }
 

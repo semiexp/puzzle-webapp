@@ -4,6 +4,7 @@ import { renderBoardItems } from "puzzle-board";
 import type { BoardItem } from "puzzle-board";
 import {
   applyPointerStroke,
+  edgeNeighbor,
   extendPath,
   inside,
   isClick,
@@ -52,6 +53,9 @@ function cellAt(p: Cell) {
 function move(drag: Drag, p: Cell, size: Size): Drag {
   const dx = p.x - drag.origin.x;
   const dy = p.y - drag.origin.y;
+  // Small movements across a grid line should still count as an edge click.
+  if (drag.edgeNeighbor && drag.path.length === 1 && Math.hypot(dx, dy) < 0.1)
+    return drag;
   let direction: Direction | undefined;
   if (Math.max(Math.abs(dx), Math.abs(dy)) > 0.25) {
     direction =
@@ -115,6 +119,7 @@ export function BoardView<S extends Size, T extends string>({
     setDrag({
       origin,
       path: [cell],
+      edgeNeighbor: mode === "answer" ? edgeNeighbor(state, origin) : undefined,
       pointerId: event.pointerId,
       rightButton: event.button === 2,
     });
@@ -138,7 +143,11 @@ export function BoardView<S extends Size, T extends string>({
   function keyDown(event: KeyboardEvent) {
     if (drag || !canHandleKey(event)) return;
     const { key } = event;
-    if (event.ctrlKey || event.metaKey) {
+    const direction = arrowKeys[key];
+    const modified = event.ctrlKey || event.metaKey;
+    const cross =
+      mode === "answer" && event.shiftKey && modified && !!direction;
+    if (modified && !cross) {
       const shortcut = key.toLowerCase();
       if (shortcut !== "z" && shortcut !== "y") return;
       event.preventDefault();
@@ -147,7 +156,6 @@ export function BoardView<S extends Size, T extends string>({
       return;
     }
 
-    const direction = arrowKeys[key];
     if (direction) {
       const step = steps[direction];
       const cell = { x: cursor.x + step.x, y: cursor.y + step.y };
@@ -158,6 +166,7 @@ export function BoardView<S extends Size, T extends string>({
         const result = puzzle.stroke(state, mode, puzzle.tools[mode][0].id, {
           path,
           direction,
+          rightButton: cross,
         });
         onEdit(result.state, result.cursor);
       }

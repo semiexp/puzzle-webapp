@@ -386,10 +386,12 @@ function Editor<S extends Size, T extends string>({
             <dd>選択マスを移動</dd>
             <dt>Shift + 矢印キー</dt>
             <dd>標準ツールでドラッグ</dd>
+            <dt>Ctrl / ⌘ + Shift + 矢印キー</dt>
+            <dd>解答モードで×を切替</dd>
             <dt>スペース</dt>
             <dd>左クリックと同じ操作</dd>
             <dt>右ドラッグ</dt>
-            <dd>なぞったマスを消去</dd>
+            <dd>問題は消去、解答は×を切替</dd>
             <dt>Delete / Backspace</dt>
             <dd>選択したマスを消去</dd>
             <dt>Ctrl / ⌘ + Z</dt>

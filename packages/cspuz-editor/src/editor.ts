@@ -11,6 +11,7 @@ export type Stroke = {
   // Adjacent cells in visit order. A short drag can still set a direction
   // without leaving the starting cell.
   path: Cell[];
+  edgeNeighbor?: Cell;
   direction?: Direction;
   rightButton?: boolean;
   erase?: boolean;
@@ -50,6 +51,20 @@ export const steps = {
 
 export function inside({ width, height }: Size, { x, y }: Cell) {
   return x >= 0 && x < width && y >= 0 && y < height;
+}
+
+// Positions are in cell units, so the hit area scales with the board.
+export function edgeNeighbor(size: Size, point: Cell): Cell | undefined {
+  const x = Math.floor(point.x);
+  const y = Math.floor(point.y);
+  const dx = point.x - x - 0.5;
+  const dy = point.y - y - 0.5;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.3) return;
+  const neighbor =
+    Math.abs(dx) > Math.abs(dy)
+      ? { x: x + Math.sign(dx), y }
+      : { x, y: y + Math.sign(dy) };
+  if (inside(size, neighbor)) return neighbor;
 }
 
 export function isClick(mode: Mode, stroke: Stroke) {

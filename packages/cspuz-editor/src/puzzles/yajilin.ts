@@ -5,7 +5,7 @@ import { yajilinSolver } from "./yajilinSolver.ts";
 
 type Clue = { direction: Direction; count: number } | "?";
 type Mark = "black" | "white";
-// Each segment belongs to its left or upper endpoint.
+// Each edge belongs to its left or upper endpoint. True is a line, false a cross.
 type Answer = { mark?: Mark; right?: boolean; down?: boolean };
 export type Yajilin = Size & { clues: (Clue | null)[]; answer: Answer[] };
 type Tool = "standard" | "arrow" | "number" | "erase" | "line" | Mark;
@@ -37,15 +37,16 @@ function index({ width }: Size, cell: Cell) {
 }
 
 function clearCell(answer: Answer[], width: number, i: number) {
-  const left = i % width !== 0 && answer[i - 1].right;
-  const above = i >= width && answer[i - width].down;
+  const left = i % width !== 0 && answer[i - 1].right !== undefined;
+  const above = i >= width && answer[i - width].down !== undefined;
   const cell = answer[i];
-  if (!left && !above && !cell.mark && !cell.right && !cell.down) return answer;
+  const outgoing = cell.right !== undefined || cell.down !== undefined;
+  if (!left && !above && !cell.mark && !outgoing) return answer;
 
   const next = answer.slice();
   next[i] = {};
-  if (left) next[i - 1] = { ...next[i - 1], right: false };
-  if (above) next[i - width] = { ...next[i - width], down: false };
+  if (left) next[i - 1] = { ...next[i - 1], right: undefined };
+  if (above) next[i - width] = { ...next[i - width], down: undefined };
   return next;
 }
 
@@ -111,9 +112,9 @@ function editClue(
   return setClue(state, i, { ...clue, count });
 }
 
-function drawLine(state: Yajilin, path: Cell[]) {
+function drawEdges(state: Yajilin, path: Cell[], line: boolean) {
   const answer = state.answer.slice();
-  let draw: boolean | undefined;
+  let erase: boolean | undefined;
   for (let j = 1; j < path.length; j++) {
     const a = index(state, path[j - 1]);
     const b = index(state, path[j]);
@@ -126,17 +127,22 @@ function drawLine(state: Yajilin, path: Cell[]) {
       break;
     const i = Math.min(a, b);
     const side = path[j - 1].y === path[j].y ? "right" : "down";
-    draw ??= !answer[i][side];
-    answer[i] = { ...answer[i], [side]: draw };
+    erase ??= answer[i][side] === line;
+    if (erase && answer[i][side] !== line) continue;
+    answer[i] = { ...answer[i], [side]: erase ? undefined : line };
   }
-  return draw === undefined ? state : { ...state, answer };
+  return erase === undefined ? state : { ...state, answer };
 }
 
-function editAnswer(state: Yajilin, tool: Tool, { path, rightButton }: Stroke) {
+function editAnswer(state: Yajilin, tool: Tool, stroke: Stroke) {
+  const { path, rightButton, edgeNeighbor } = stroke;
   const i = index(state, path[0]);
   if (state.clues[i]) return state;
-  if (tool === "line" || (tool === "standard" && path.length > 1))
-    return drawLine(state, path);
+  if (path.length > 1 && rightButton) return drawEdges(state, path, false);
+  if (tool === "standard" || tool === "line") {
+    if (path.length > 1) return drawEdges(state, path, true);
+    if (edgeNeighbor) return drawEdges(state, [path[0], edgeNeighbor], false);
+  }
 
   const old = state.answer[i].mark;
   if (tool === "standard")
@@ -180,18 +186,18 @@ function board(state: Yajilin): Board {
         item: "smallFilledCircle",
         color: clue ? overlap : blue,
       });
-    if (right)
+    if (right !== undefined)
       data.push({
         x: x + 1,
         y,
-        item: "line",
+        item: right ? "line" : "cross",
         color: clue || clues[i + 1] ? overlap : blue,
       });
-    if (down)
+    if (down !== undefined)
       data.push({
         x,
         y: y + 1,
-        item: "line",
+        item: down ? "line" : "cross",
         color: clue || clues[i + width] ? overlap : blue,
       });
     if (clue) {
@@ -230,7 +236,7 @@ export const yajilin: Puzzle<Yajilin, Tool> = {
     problem:
       "マスを選択し、左クリックで数字を1つ進め、右クリックで1つ戻します。数字キーや「?」でも入力できます。矢印ツールでは左クリックで時計回り、右クリックで反時計回りに回転します。ドラッグで矢印の向きを決めます。解答にヒントを重ねると、その部分の解答が薄く表示されます。",
     answer:
-      "マスの中心をつなぐようにドラッグして線を引きます。線をなぞると消せます。標準ツールでは左クリックで空白→黒マス→白マス（点）→空白、右クリックで逆順に切り替わります。",
+      "「標準」と「線と×」では、マスの辺をクリックすると×を付けたり消したりできます。隣り合うマスの中心をつなぐように左ドラッグで線、右ドラッグで×を入力します。同じ操作でなぞると消せます。標準ツールでマスの中央を左クリックすると空白→黒マス→白マス（点）→空白、右クリックで逆順に切り替わります。",
   },
   tools: {
     problem: [
@@ -256,15 +262,15 @@ export const yajilin: Puzzle<Yajilin, Tool> = {
         id: "standard",
         icon: "wand",
         name: "標準",
-        click: "黒マス・白マス・空白を切替",
-        drag: "線を引く・消す",
+        click: "中央は黒・白・空白、辺は×を切替",
+        drag: "線、右ドラッグで×",
       },
       {
         id: "line",
         icon: "line",
-        name: "線",
-        click: "マスを選択",
-        drag: "線を引く・消す",
+        name: "線と×",
+        click: "辺の×を切替",
+        drag: "線、右ドラッグで×",
       },
       {
         id: "black",
@@ -297,7 +303,7 @@ export const yajilin: Puzzle<Yajilin, Tool> = {
     if (
       stroke.erase ||
       tool === "erase" ||
-      (stroke.rightButton && !isClick(mode, stroke))
+      (mode === "problem" && stroke.rightButton && !isClick(mode, stroke))
     )
       return { state: erase(state, mode, path), cursor };
     if (mode === "problem")

@@ -85,6 +85,21 @@ fn no_empty_loop_or_disconnected_cycles() {
 }
 
 #[test]
+fn crosses_forbid_edges_until_erased() {
+    let mut board = blank(2, 2);
+    board["answer"] = json!([{}, {}, {}, {}]);
+    for edge in [json!({"right": false}), json!({"down": false})] {
+        board["answer"][0] = edge.clone();
+        assert_eq!(solve(board.clone())["status"], "unsatisfiable");
+        board["answer"][0] = json!({});
+        assert_eq!(solve(board.clone())["status"], "solved");
+        board["answer"][3] = edge;
+        assert_eq!(solve(board.clone())["status"], "error");
+        board["answer"][3] = json!({});
+    }
+}
+
+#[test]
 fn rejects_invalid_envelopes_and_boards() {
     assert_eq!(
         send(json!({"operation":"other","puzzle":"yajilin","input":blank(2,2)}))["status"],

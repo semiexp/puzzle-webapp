@@ -54,7 +54,7 @@ export const yajilinSolver: SolverAdapter<Yajilin> = {
             color,
           });
         }
-        if (right != null && !clues[i + 1] && !answer[i].right) {
+        if (right != null && !clues[i + 1] && answer[i].right === undefined) {
           data.push({
             x: cx + 1,
             y: cy,
@@ -62,7 +62,7 @@ export const yajilinSolver: SolverAdapter<Yajilin> = {
             color,
           });
         }
-        if (down != null && !clues[i + width] && !answer[i].down) {
+        if (down != null && !clues[i + width] && answer[i].down === undefined) {
           data.push({ x: cx, y: cy + 1, item: down ? "line" : "cross", color });
         }
       }
