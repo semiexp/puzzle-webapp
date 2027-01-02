@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { KeyboardEvent, PointerEvent, Ref } from "react";
+import { useEffect, useState } from "react";
+import type { PointerEvent, Ref } from "react";
 import { renderBoardItems } from "puzzle-board";
 import {
   applyPointerStroke,
@@ -19,6 +19,20 @@ const arrowKeys: Record<string, Direction> = {
 };
 
 type Drag = Stroke & { pointerId: number; origin: Cell };
+
+function canHandleKey(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || event.altKey) return false;
+  if (document.querySelector('dialog[open], .menu [aria-expanded="true"]'))
+    return false;
+
+  const { target, key } = event;
+  if (!(target instanceof HTMLElement)) return true;
+  if (target.isContentEditable || target.matches("input, textarea, select"))
+    return false;
+  if (key === " " || key === "Enter")
+    return !target.closest("button, a[href], summary, [role=button]");
+  return true;
+}
 
 function point(event: PointerEvent<SVGSVGElement>, size: Size) {
   const rect = event.currentTarget.getBoundingClientRect();
@@ -61,6 +75,8 @@ type Props<S extends Size, T extends string> = {
   tool: T;
   cursor: Cell;
   onEdit: (state: S, cursor: Cell) => void;
+  onUndo: () => void;
+  onRedo: () => void;
   boardRef: Ref<SVGSVGElement>;
 };
 
@@ -71,6 +87,8 @@ export function BoardView<S extends Size, T extends string>({
   tool,
   cursor,
   onEdit,
+  onUndo,
+  onRedo,
   boardRef,
 }: Props<S, T>) {
   const [drag, setDrag] = useState<Drag>();
@@ -107,9 +125,18 @@ export function BoardView<S extends Size, T extends string>({
     onEdit(result.state, result.cursor);
   }
 
-  function keyDown(event: KeyboardEvent<SVGSVGElement>) {
-    if (event.ctrlKey || event.metaKey || event.altKey || drag) return;
+  function keyDown(event: KeyboardEvent) {
+    if (drag || !canHandleKey(event)) return;
     const { key } = event;
+    if (event.ctrlKey || event.metaKey) {
+      const shortcut = key.toLowerCase();
+      if (shortcut !== "z" && shortcut !== "y") return;
+      event.preventDefault();
+      if (event.shiftKey || shortcut === "y") onRedo();
+      else onUndo();
+      return;
+    }
+
     const direction = arrowKeys[key];
     if (direction) {
       const step = steps[direction];
@@ -138,6 +165,11 @@ export function BoardView<S extends Size, T extends string>({
     }
     event.preventDefault();
   }
+
+  useEffect(() => {
+    window.addEventListener("keydown", keyDown);
+    return () => window.removeEventListener("keydown", keyDown);
+  });
 
   // Preview a gesture from the original state. Only pointer-up commits history.
   const preview =
@@ -169,7 +201,6 @@ export function BoardView<S extends Size, T extends string>({
       onPointerCancel={() => setDrag(undefined)}
       onLostPointerCapture={() => setDrag(undefined)}
       onContextMenu={(event) => event.preventDefault()}
-      onKeyDown={keyDown}
     >
       {component}
       <rect

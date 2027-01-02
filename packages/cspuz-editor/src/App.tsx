@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { BoardView } from "./BoardView.tsx";
 import { Icon } from "./Icon.tsx";
@@ -87,29 +87,6 @@ function Editor<S extends Size, T extends string>({
     setPast([...past, current]);
     board.current?.focus();
   }
-
-  useEffect(() => {
-    function shortcuts(e: KeyboardEvent) {
-      if (e.defaultPrevented || (!e.ctrlKey && !e.metaKey)) return;
-      if (newBoard.current?.open || help.current?.open) return;
-      const { target } = e;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.matches("input, textarea, select"))
-      ) {
-        return;
-      }
-
-      const key = e.key.toLowerCase();
-      if (key !== "z" && key !== "y") return;
-      e.preventDefault();
-      if (e.shiftKey || key === "y") redo();
-      else undo();
-    }
-
-    window.addEventListener("keydown", shortcuts);
-    return () => window.removeEventListener("keydown", shortcuts);
-  });
 
   function openNewBoard() {
     newBoard.current?.querySelector("form")?.reset();
@@ -264,6 +241,8 @@ function Editor<S extends Size, T extends string>({
                 cursor={cursor}
                 tool={active.id}
                 onEdit={edit}
+                onUndo={undo}
+                onRedo={redo}
                 boardRef={board}
               />
             </div>
