@@ -47,6 +47,9 @@ importers:
       globals:
         specifier: ^17.15.0
         version: 17.15.1
+      prettier:
+        specifier: ^3.6.2
+        version: 3.6.2
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
