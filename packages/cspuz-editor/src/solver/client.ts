@@ -1,34 +1,50 @@
 import type { SolverError } from "./protocol.ts";
 
-// Each request owns its worker. Terminating it also interrupts a running WASM call.
-export function startRequest<T>(
-  request: string,
-  receive: (response: T | SolverError) => void,
-) {
+export function createSolverClient() {
   let worker: Worker | undefined;
-  let active = true;
-  function cancel() {
-    active = false;
+  let cancelPending: (() => void) | undefined;
+
+  function dispose() {
+    cancelPending = undefined;
     worker?.terminate();
-  }
-  function finish(response: T | SolverError) {
-    if (!active) return;
-    cancel();
-    receive(response);
+    worker = undefined;
   }
 
-  try {
-    worker = new Worker(new URL("./worker.ts", import.meta.url), {
-      type: "module",
-    });
-    worker.onmessage = (event: MessageEvent<T>) => finish(event.data);
-    worker.onerror = (event) =>
-      finish({ status: "error", message: event.message });
-    worker.onmessageerror = () =>
-      finish({ status: "error", message: "Invalid worker message" });
-    worker.postMessage(request);
-  } catch (error) {
-    finish({ status: "error", message: String(error) });
+  function startRequest<T>(
+    request: string,
+    receive: (response: T | SolverError) => void,
+  ) {
+    // Only terminating the worker can interrupt a synchronous WASM call.
+    cancelPending?.();
+    function cancel() {
+      if (cancelPending === cancel) dispose();
+    }
+    cancelPending = cancel;
+
+    function fail(message: string) {
+      if (cancelPending !== cancel) return;
+      dispose();
+      receive({ status: "error", message });
+    }
+
+    try {
+      worker ??= new Worker(new URL("./worker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.onmessage = (event: MessageEvent<T>) => {
+        if (cancelPending !== cancel) return;
+        // React also runs the previous cleanup after a completed request.
+        cancelPending = undefined;
+        receive(event.data);
+      };
+      worker.onerror = (event) => fail(event.message);
+      worker.onmessageerror = () => fail("Invalid worker message");
+      worker.postMessage(request);
+    } catch (error) {
+      fail(String(error));
+    }
+    return cancel;
   }
-  return cancel;
+
+  return { startRequest, dispose };
 }

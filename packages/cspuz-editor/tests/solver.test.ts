@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import { yajilin } from '../src/puzzles/yajilin.ts'
-import { startRequest } from '../src/solver/client.ts'
+import { createSolverClient } from '../src/solver/client.ts'
 import { solveRequest } from '../src/solver/protocol.ts'
 
 const board = yajilin.create({ width: 3, height: 2 })
@@ -40,26 +40,65 @@ test('the overlay distinguishes unknown facts, absent edges and both line orient
   assert.equal(visible?.some(({item}) => item === 'line'), false)
 })
 
-test('cancelled workers cannot publish a stale response', (t) => {
+function mockWorkers(t: TestContext) {
   const original = globalThis.Worker
   const workers: TestWorker[] = []
   class TestWorker {
     stopped = false
+    requests: string[] = []
     onmessage?: (event: { data: number }) => void
-    postMessage() { workers.push(this) }
+    onerror?: (event: { message: string }) => void
+    constructor() { workers.push(this) }
+    postMessage(request: string) { this.requests.push(request) }
     terminate() { this.stopped = true }
   }
   globalThis.Worker = TestWorker as unknown as typeof Worker
+  const client = createSolverClient()
   t.after(() => {
+    client.dispose()
     if (original) globalThis.Worker = original
     else Reflect.deleteProperty(globalThis, 'Worker')
   })
+  return { client, workers }
+}
+
+test('completed requests reuse the worker even after effect cleanup', (t) => {
+  const { client, workers } = mockWorkers(t)
   const responses: unknown[] = []
-  const cancel = startRequest('first', result => responses.push(result))
+  const cleanup = client.startRequest('first', result => responses.push(result))
+  workers[0].onmessage?.({ data: 1 })
+  cleanup()
+  client.startRequest('second', result => responses.push(result))
+  cleanup()
+  workers[0].onmessage?.({ data: 2 })
+  assert.deepEqual(responses, [1, 2])
+  assert.equal(workers.length, 1)
+  assert.deepEqual(workers[0].requests, ['first', 'second'])
+  assert.equal(workers[0].stopped, false)
+  client.dispose()
+  assert.equal(workers[0].stopped, true)
+})
+
+test('cancelled workers cannot publish a stale response', (t) => {
+  const { client, workers } = mockWorkers(t)
+  const responses: unknown[] = []
+  const cancel = client.startRequest('first', result => responses.push(result))
   cancel()
-  startRequest('second', result => responses.push(result))
+  client.startRequest('second', result => responses.push(result))
   workers[1].onmessage?.({data: 2})
   workers[0].onmessage?.({data: 1})
   assert.deepEqual(responses, [2])
-  assert.ok(workers.every(worker => worker.stopped))
+  assert.equal(workers[0].stopped, true)
+  assert.equal(workers[1].stopped, false)
+})
+
+test('a worker error does not prevent the next request from starting', (t) => {
+  const { client, workers } = mockWorkers(t)
+  const responses: unknown[] = []
+  client.startRequest('first', result => responses.push(result))
+  workers[0].onerror?.({ message: 'failed' })
+  assert.equal(workers[0].stopped, true)
+  client.startRequest('second', result => responses.push(result))
+  workers[1].onmessage?.({ data: 2 })
+  assert.deepEqual(responses, [{ status: 'error', message: 'failed' }, 2])
 })

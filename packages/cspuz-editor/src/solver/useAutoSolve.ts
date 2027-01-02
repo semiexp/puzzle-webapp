@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { BoardItem } from "puzzle-board";
-import { startRequest } from "./client.ts";
+import { createSolverClient } from "./client.ts";
 import { solveRequest } from "./protocol.ts";
 import type { SolveResult, SolverAdapter } from "./protocol.ts";
 
@@ -19,13 +19,16 @@ export function useAutoSolve<S>(
   const request = enabled
     ? JSON.stringify(solveRequest(adapter, state, includeAnswer))
     : null;
+  const [client] = useState(createSolverClient);
   const [last, setLast] = useState<{ request: string; result: SolveResult }>();
+
+  useEffect(() => client.dispose, [client]);
 
   useEffect(() => {
     if (request === null) return;
     let cancel: (() => void) | undefined;
     const timer = setTimeout(() => {
-      cancel = startRequest<SolveResult>(request, (result) =>
+      cancel = client.startRequest<SolveResult>(request, (result) =>
         setLast({ request, result }),
       );
     }, 100);
@@ -33,7 +36,7 @@ export function useAutoSolve<S>(
       clearTimeout(timer);
       cancel?.();
     };
-  }, [request]);
+  }, [client, request]);
 
   if (request === null) return { status: "off" };
   if (last?.request !== request) return { status: "working" };
