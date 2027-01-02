@@ -1,0 +1,38 @@
+{
+  "name": "cspuz-editor",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm run build-solver && vite",
+    "build": "pnpm run build-solver && tsc -b && vite build",
+    "build-solver": "cd solver && cargo build --release --locked --bin solver --target wasm32-unknown-emscripten && cp \"${CARGO_TARGET_DIR:-target}/wasm32-unknown-emscripten/release/solver.js\" ../src/solver/engine.js",
+    "test": "node --test tests/*.test.ts && cargo test --locked --release --manifest-path solver/Cargo.toml",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "format": "prettier --write src/ && cargo fmt --manifest-path solver/Cargo.toml",
+    "format-check": "prettier --check src/ && cargo fmt --check --manifest-path solver/Cargo.toml"
+  },
+  "dependencies": {
+    "i18next": "^25.6.0",
+    "puzzle-board": "workspace:*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^16.2.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.6.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^5.0.4",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.6.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^7.3.8"
+  }
+}
