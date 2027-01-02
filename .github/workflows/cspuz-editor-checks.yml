@@ -1,0 +1,46 @@
+name: Checks (cspuz-editor)
+
+on:
+  pull_request:
+    paths:
+      - 'packages/cspuz-editor/**'
+      - 'packages/puzzle-board/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/cspuz-editor-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: puzzle-webapp
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: puzzle-webapp
+      # solver/Cargo.toml references cspuz_core alongside puzzle-webapp.
+      - uses: actions/checkout@v4
+        with:
+          repository: semiexp/cspuz_core
+          ref: 5a1eccfc1bec4c923f51733c7d00b329873450a5
+          path: cspuz_core
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Setup pnpm
+        run: npm install -g pnpm@10.18.2
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt && rustup default stable
+      - name: Install dependencies
+        run: pnpm --filter cspuz-editor... install --frozen-lockfile
+      - name: Format
+        run: pnpm --filter cspuz-editor run format-check
+      - name: Lint
+        run: pnpm --filter cspuz-editor run lint
+      - name: Test
+        run: pnpm --filter cspuz-editor run test
