@@ -193,7 +193,7 @@ main {
   width: max-content;
   min-width: min(500px, 100%);
   max-width: 100%;
-  margin: auto;
+  margin: 0 auto;
 }
 
 .controls {
@@ -492,7 +492,6 @@ footer button {
   }
   .workspace {
     --frame: 10px;
-    margin: 0 auto;
     width: 100%;
   }
   .controls {
