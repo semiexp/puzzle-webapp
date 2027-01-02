@@ -1,4 +1,5 @@
 import type { Board } from "puzzle-board";
+import type { ParseKeys } from "i18next";
 import type { IconName } from "./Icon.tsx";
 import type { SolverAdapter } from "./solver/protocol.ts";
 
@@ -20,15 +21,15 @@ export type Stroke = {
 type Tool<T> = {
   id: T;
   icon: IconName;
-  name: string;
-  click: string;
-  drag?: string;
+  name: ParseKeys;
+  click: ParseKeys;
+  drag?: ParseKeys;
 };
 
 export type Puzzle<S extends Size, T extends string> = {
-  name: string;
+  name: ParseKeys;
   solver: SolverAdapter<S>;
-  instructions: Record<Mode, string>;
+  instructions: Record<Mode, ParseKeys>;
   tools: Record<Mode, readonly [Tool<T>, ...Tool<T>[]]>;
   create: (size: Size) => S;
   clear: (state: S, mode: Mode) => S;

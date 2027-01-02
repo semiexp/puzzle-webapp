@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { renderBoardItems } from "puzzle-board";
 import type { BoardItem } from "puzzle-board";
 import {
@@ -100,6 +101,7 @@ export function BoardView<S extends Size, T extends string>({
   onUndo,
   onRedo,
 }: Props<S, T>) {
+  const { t } = useTranslation();
   const [drag, setDrag] = useState<Drag>();
   const selection = useRef<SVGRectElement>(null);
 
@@ -211,7 +213,11 @@ export function BoardView<S extends Size, T extends string>({
       className="board"
       tabIndex={0}
       role="application"
-      aria-label={`${puzzle.name}の盤面、${selected.y + 1}行${selected.x + 1}列を選択中`}
+      aria-label={t("ui.board", {
+        name: t(puzzle.name),
+        row: selected.y + 1,
+        column: selected.x + 1,
+      })}
       width={svgWidth * scale}
       height={svgHeight * scale}
       viewBox={`0 0 ${svgWidth} ${svgHeight}`}

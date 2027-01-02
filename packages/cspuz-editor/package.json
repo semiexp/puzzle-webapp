@@ -14,9 +14,11 @@
     "format-check": "prettier --check src/ && cargo fmt --check --manifest-path solver/Cargo.toml"
   },
   "dependencies": {
+    "i18next": "^25.6.0",
     "puzzle-board": "workspace:*",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-i18next": "^16.2.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import "./i18n/configs.ts";
 import { BoardView } from "./BoardView.tsx";
 import { Icon } from "./Icon.tsx";
 import type { Cell, Mode, Puzzle, Size } from "./editor.ts";
@@ -46,15 +48,6 @@ function Menu({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const modes = { problem: "問題", answer: "解答" } as const;
-const solveOnceLabel = "1 回だけ解く";
-const solverMessages = {
-  working: "計算中…",
-  unique: "唯一解",
-  multiple: "複数解（確定部分のみ）",
-  unsatisfiable: "解なし",
-  error: "解答に失敗しました",
-};
 type Snapshot<S> = { state: S; cursor: Cell; mode: Mode };
 
 function Editor<S extends Size, T extends string>({
@@ -64,6 +57,13 @@ function Editor<S extends Size, T extends string>({
   puzzle: Puzzle<S, T>;
   initial: S;
 }) {
+  const { t, i18n } = useTranslation();
+  const name = t(puzzle.name);
+  useEffect(() => {
+    document.documentElement.lang = i18n.language;
+    document.title = `${name} | cspuz editor`;
+  }, [i18n.language, name]);
+
   const [current, setCurrent] = useState<Snapshot<S>>({
     state: initial,
     cursor: { x: 0, y: 0 },
@@ -128,54 +128,66 @@ function Editor<S extends Size, T extends string>({
             cspuz<span className="brand-sub"> Editor</span>
           </span>
         </div>
-        <nav aria-label="メインメニュー">
-          <Menu label="ファイル">
-            <button onClick={openNewBoard}>新規作成…</button>
+        <nav aria-label={t("ui.menu")}>
+          <Menu label={t("ui.file")}>
+            <button onClick={openNewBoard}>{t("ui.new")}</button>
           </Menu>
-          <Menu label="表示">
+          <Menu label={t("ui.view")}>
             <button disabled={zoom >= 150} onClick={() => setZoom(zoom + 10)}>
-              拡大
+              {t("ui.zoomIn")}
             </button>
             <button disabled={zoom <= 60} onClick={() => setZoom(zoom - 10)}>
-              縮小
+              {t("ui.zoomOut")}
             </button>
             <button onClick={() => setZoom(100)}>
-              標準に戻す <small>{zoom}%</small>
+              {t("ui.resetZoom")} <small>{zoom}%</small>
             </button>
           </Menu>
-          <Menu label="編集">
+          <Menu label={t("ui.edit")}>
             <button disabled={!past.length} onClick={undo}>
-              元に戻す <small>Ctrl Z</small>
+              {t("ui.undo")} <small>Ctrl Z</small>
             </button>
             <button disabled={!future.length} onClick={redo}>
-              やり直す <small>Ctrl Y</small>
+              {t("ui.redo")} <small>Ctrl Y</small>
             </button>
             <hr />
             <button onClick={() => edit(puzzle.clear(state, mode), cursor)}>
-              {modes[mode]}を消去
+              {t(`ui.clear.${mode}`)}
             </button>
           </Menu>
         </nav>
         <div className="actions" onMouseDown={preserveEditorFocus}>
           <button
-            aria-label="元に戻す"
-            title="元に戻す (Ctrl+Z)"
+            aria-label={t("ui.undo")}
+            title={`${t("ui.undo")} (Ctrl+Z)`}
             disabled={!past.length}
             onClick={undo}
           >
             <Icon name="undo" />
           </button>
           <button
-            aria-label="やり直す"
-            title="やり直す (Ctrl+Y)"
+            aria-label={t("ui.redo")}
+            title={`${t("ui.redo")} (Ctrl+Y)`}
             disabled={!future.length}
             onClick={redo}
           >
             <Icon name="redo" />
           </button>
+          <select
+            aria-label={t("ui.language")}
+            value={i18n.language}
+            onChange={(e) => i18n.changeLanguage(e.target.value)}
+          >
+            <option value="en" lang="en">
+              English
+            </option>
+            <option value="ja" lang="ja">
+              日本語
+            </option>
+          </select>
           <button
-            aria-label="操作方法"
-            title="操作方法"
+            aria-label={t("help.title")}
+            title={t("help.title")}
             onClick={() => help.current?.showModal()}
           >
             <Icon name="help" />
@@ -186,16 +198,16 @@ function Editor<S extends Size, T extends string>({
       <main>
         <div className="workspace" onMouseDown={preserveEditorFocus}>
           <div className="controls">
-            <h1>{puzzle.name}</h1>
+            <h1>{name}</h1>
             <button
               className="size"
-              title="盤面サイズを指定して新規作成"
+              title={t("newBoard.size")}
               onClick={openNewBoard}
             >
               {state.width} × {state.height}
               <Icon name="chevron" size={14} />
             </button>
-            <div role="group" aria-label="編集モード" className="modes">
+            <div role="group" aria-label={t("ui.mode")} className="modes">
               {(["problem", "answer"] as const).map((id) => (
                 <button
                   key={id}
@@ -203,17 +215,17 @@ function Editor<S extends Size, T extends string>({
                   onClick={() => setCurrent({ ...current, mode: id })}
                 >
                   <Icon name={id} size={17} />
-                  {modes[id]}
+                  {t(`ui.${id}`)}
                 </button>
               ))}
               <button disabled>
                 <Icon name="analyze" size={17} />
-                解析
+                {t("ui.analyze")}
               </button>
             </div>
             <button
-              aria-label="自動解答"
-              title="自動解答"
+              aria-label={t("solver.auto")}
+              title={t("solver.auto")}
               className="solver"
               aria-pressed={autoSolve}
               onClick={() => (autoSolve ? stop() : start("auto"))}
@@ -225,18 +237,20 @@ function Editor<S extends Size, T extends string>({
             {solution.status === "off" && (
               <button onClick={() => start("once")}>
                 <Icon name="play" size={16} />
-                {solveOnceLabel}
+                {t("solver.once")}
               </button>
             )}
             {!autoSolve && solution.status !== "off" && (
               <button onClick={stop}>
                 <Icon name="close" size={16} />
-                {solution.status === "working" ? "中断" : "結果を消す"}
+                {solution.status === "working"
+                  ? t("solver.stop")
+                  : t("solver.clear")}
               </button>
             )}
             {solution.status !== "off" && (
               <span role="status" data-status={solution.status}>
-                {solverMessages[solution.status]}
+                {t(`solver.${solution.status}`)}
               </span>
             )}
             <label
@@ -253,23 +267,23 @@ function Editor<S extends Size, T extends string>({
                 checked={includeAnswer}
                 onChange={(e) => setIncludeAnswer(e.target.checked)}
               />
-              手入力の解答を条件に含める
+              {t("solver.includeAnswer")}
             </label>
           </div>
           <div className="canvas">
             <div
               className="toolbox"
               role="group"
-              aria-label={`${modes[mode]}ツール`}
+              aria-label={t(`ui.tools.${mode}`)}
             >
-              {puzzle.tools[mode].map((t) => (
+              {puzzle.tools[mode].map((tool) => (
                 <button
-                  key={t.id}
-                  aria-pressed={active.id === t.id}
-                  onClick={() => setTools({ ...tools, [mode]: t.id })}
+                  key={tool.id}
+                  aria-pressed={active.id === tool.id}
+                  onClick={() => setTools({ ...tools, [mode]: tool.id })}
                 >
-                  <Icon name={t.icon} size={24} />
-                  {t.name}
+                  <Icon name={tool.icon} size={24} />
+                  {t(tool.name)}
                 </button>
               ))}
             </div>
@@ -292,12 +306,12 @@ function Editor<S extends Size, T extends string>({
           <div className="hints" aria-live="polite">
             <span>
               <Icon name="mouse" size={17} />
-              {mode === "problem" ? "再クリック" : "クリック"}で{active.click}
+              {t(active.click)}
             </span>
             {active.drag && (
               <span>
                 <Icon name="drag" size={17} />
-                ドラッグで{active.drag}
+                {t(active.drag)}
               </span>
             )}
           </div>
@@ -324,11 +338,11 @@ function Editor<S extends Size, T extends string>({
             newBoard.current?.close();
           }}
         >
-          <h2 id="new-title">新規作成</h2>
-          <p>{puzzle.name}の空の盤面を作成します。</p>
+          <h2 id="new-title">{t("newBoard.title")}</h2>
+          <p>{t("newBoard.description", { name })}</p>
           <div className="dimensions">
             <label>
-              列数
+              {t("newBoard.columns")}
               <input
                 type="number"
                 name="width"
@@ -340,7 +354,7 @@ function Editor<S extends Size, T extends string>({
             </label>
             <span>×</span>
             <label>
-              行数
+              {t("newBoard.rows")}
               <input
                 type="number"
                 name="height"
@@ -353,49 +367,44 @@ function Editor<S extends Size, T extends string>({
           </div>
           <footer>
             <button type="button" onClick={() => newBoard.current?.close()}>
-              キャンセル
+              {t("ui.cancel")}
             </button>
-            <button className="primary">作成</button>
+            <button className="primary">{t("newBoard.create")}</button>
           </footer>
         </form>
       </dialog>
       <dialog ref={help} aria-labelledby="help-title">
         <form method="dialog">
-          <button className="close" aria-label="閉じる">
+          <button className="close" aria-label={t("ui.close")}>
             <Icon name="close" />
           </button>
-          <h2 id="help-title">操作方法</h2>
-          <h3>問題</h3>
-          <p>{puzzle.instructions.problem}</p>
-          <h3>解答</h3>
-          <p>{puzzle.instructions.answer}</p>
-          <h3>ソルバー</h3>
-          <p>
-            「{solveOnceLabel}」の結果は、問題や解答条件を変更すると消えます。
-            パソコンのボタンで自動解答をオンにすると、変更のたびに解き直します。
-          </p>
-          <p>
-            すべての解に共通する部分を緑で表示します。×は線が通らない場所です。青い手入力の解答も条件に含めるには、チェックを入れてください。
-          </p>
+          <h2 id="help-title">{t("help.title")}</h2>
+          <h3>{t("ui.problem")}</h3>
+          <p>{t(puzzle.instructions.problem)}</p>
+          <h3>{t("ui.answer")}</h3>
+          <p>{t(puzzle.instructions.answer)}</p>
+          <h3>{t("help.solver")}</h3>
+          <p>{t("help.solving", { once: t("solver.once") })}</p>
+          <p>{t("help.results")}</p>
           <h3>
             <Icon name="keyboard" size={18} />
-            キーボードとマウス
+            {t("help.shortcuts")}
           </h3>
           <dl>
-            <dt>矢印キー</dt>
-            <dd>選択マスを移動</dd>
-            <dt>Shift + 矢印キー</dt>
-            <dd>標準ツールでドラッグ</dd>
-            <dt>Ctrl / ⌘ + Shift + 矢印キー</dt>
-            <dd>解答モードで×を切替</dd>
-            <dt>スペース</dt>
-            <dd>左クリックと同じ操作</dd>
-            <dt>右ドラッグ</dt>
-            <dd>問題は消去、解答は×を切替</dd>
+            <dt>{t("help.arrows")}</dt>
+            <dd>{t("help.move")}</dd>
+            <dt>Shift + {t("help.arrows")}</dt>
+            <dd>{t("help.drag")}</dd>
+            <dt>Ctrl / ⌘ + Shift + {t("help.arrows")}</dt>
+            <dd>{t("help.cross")}</dd>
+            <dt>{t("help.space")}</dt>
+            <dd>{t("help.click")}</dd>
+            <dt>{t("help.rightDrag")}</dt>
+            <dd>{t("help.eraseOrCross")}</dd>
             <dt>Delete / Backspace</dt>
-            <dd>選択したマスを消去</dd>
+            <dd>{t("help.erase")}</dd>
             <dt>Ctrl / ⌘ + Z</dt>
-            <dd>元に戻す</dd>
+            <dd>{t("ui.undo")}</dd>
           </dl>
         </form>
       </dialog>

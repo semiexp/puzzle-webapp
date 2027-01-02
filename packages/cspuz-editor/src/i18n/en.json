@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "language": "Language",
+    "menu": "Main menu",
+    "file": "File",
+    "new": "New board…",
+    "view": "View",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Reset zoom",
+    "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
+    "clear": { "problem": "Clear puzzle", "answer": "Clear answer" },
+    "mode": "Editing mode",
+    "problem": "Puzzle",
+    "answer": "Answer",
+    "analyze": "Analyze",
+    "tools": { "problem": "Puzzle tools", "answer": "Answer tools" },
+    "board": "{{name}} board, row {{row}}, column {{column}} selected",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "newBoard": {
+    "title": "New board",
+    "size": "Choose a size for a new board",
+    "description": "Create an empty {{name}} board.",
+    "columns": "Columns",
+    "rows": "Rows",
+    "create": "Create"
+  },
+  "solver": {
+    "auto": "Auto-solve",
+    "once": "Solve once",
+    "stop": "Stop",
+    "clear": "Clear result",
+    "includeAnswer": "Use my answer as a constraint",
+    "working": "Solving…",
+    "unique": "Unique solution",
+    "multiple": "Multiple solutions (forced moves only)",
+    "unsatisfiable": "No solution",
+    "error": "Could not solve the puzzle"
+  },
+  "help": {
+    "title": "How to use the editor",
+    "solver": "Solver",
+    "solving": "Changing the puzzle or its constraints clears the result of “{{once}}”. Click the computer icon to turn on auto-solve and run the solver after every change.",
+    "results": "Green marks show what all solutions have in common. An × marks an edge the loop cannot cross. Select the checkbox to make the solver respect your blue answer marks.",
+    "shortcuts": "Keyboard and mouse",
+    "arrows": "Arrow keys",
+    "move": "Move the selection",
+    "drag": "Drag with the Standard tool",
+    "cross": "Toggle an × in Answer mode",
+    "space": "Space",
+    "click": "Perform a left click",
+    "rightDrag": "Right-drag",
+    "eraseOrCross": "Erase in Puzzle mode or toggle × marks in Answer mode",
+    "erase": "Clear the selected cell"
+  },
+  "tools": {
+    "standard": "Standard",
+    "arrow": "Arrow",
+    "number": "Number",
+    "erase": "Erase",
+    "line": "Line & ×",
+    "black": "Black",
+    "white": "White"
+  },
+  "hints": {
+    "number": "Click again to change the number",
+    "rotate": "Click again to rotate the arrow",
+    "direction": "Drag to set the arrow direction",
+    "eraseClue": "Click again to clear the cell",
+    "eraseAnswer": "Click to clear the cell",
+    "eraseMany": "Drag to clear multiple cells",
+    "mark": "Click the center to cycle through black, white and blank, or an edge to toggle ×",
+    "cross": "Click an edge to toggle ×",
+    "line": "Drag to draw a line or right-drag to mark ×",
+    "black": "Click to toggle a black cell",
+    "white": "Click to toggle a white cell",
+    "paint": "Drag to mark multiple cells"
+  },
+  "yajilin": {
+    "name": "Yajilin",
+    "problem": "Select a cell, then left-click to increase the number or right-click to decrease it. You can also type a digit or “?”. With the Arrow tool, left-click to rotate clockwise or right-click to rotate counterclockwise. Drag to set the arrow direction. Placing a clue over an answer mark fades the mark.",
+    "answer": "With the Standard or Line & × tool, click a cell edge to add or remove an ×. Drag between the centers of adjacent cells to draw a line, or right-drag to add × marks. Repeat the same gesture to erase them. With the Standard tool, left-click the center of a cell to cycle from blank to black to white (a dot) and back to blank. Right-click to cycle in reverse."
+  }
+}
