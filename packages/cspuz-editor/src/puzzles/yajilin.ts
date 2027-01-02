@@ -1,12 +1,13 @@
 import type { Board, BoardItem, Item } from "puzzle-board";
 import { isClick } from "../editor.ts";
 import type { Cell, Direction, Mode, Puzzle, Size, Stroke } from "../editor.ts";
+import { yajilinSolver } from "./yajilinSolver.ts";
 
 type Clue = { direction: Direction; count: number } | "?";
 type Mark = "black" | "white";
 // Each segment belongs to its left or upper endpoint.
 type Answer = { mark?: Mark; right?: boolean; down?: boolean };
-type Yajilin = Size & { clues: (Clue | null)[]; answer: Answer[] };
+export type Yajilin = Size & { clues: (Clue | null)[]; answer: Answer[] };
 type Tool = "standard" | "arrow" | "number" | "erase" | "line" | Mark;
 
 const directions: Direction[] = ["up", "right", "down", "left"];
@@ -224,6 +225,7 @@ const eraser = {
 
 export const yajilin: Puzzle<Yajilin, Tool> = {
   name: "ヤジリン",
+  solver: yajilinSolver,
   instructions: {
     problem:
       "マスを選択し、左クリックで数字を1つ進め、右クリックで1つ戻します。数字キーや「?」でも入力できます。矢印ツールでは左クリックで時計回り、右クリックで反時計回りに回転します。ドラッグで矢印の向きを決めます。解答にヒントを重ねると、その部分の解答が薄く表示されます。",

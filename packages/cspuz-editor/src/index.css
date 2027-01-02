@@ -243,6 +243,40 @@ h1 {
   height: 46px;
   flex: none;
 }
+button.solver[aria-pressed="true"] {
+  color: white;
+  background: #108160;
+  border-color: #108160;
+}
+.solver-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: -6px 0 14px;
+  font-size: 13px;
+}
+.solver-options [role="status"] {
+  color: #107255;
+  font-weight: 600;
+}
+.solver-options [data-status="unsatisfiable"],
+.solver-options [data-status="error"] {
+  color: #b52d2d;
+}
+.solver-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.solver-options input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: #108160;
+}
 
 .canvas {
   display: grid;

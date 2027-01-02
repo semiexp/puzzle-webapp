@@ -1,5 +1,6 @@
 import type { Board } from "puzzle-board";
 import type { IconName } from "./Icon.tsx";
+import type { SolverAdapter } from "./solver/protocol.ts";
 
 export type Size = { width: number; height: number };
 export type Cell = { x: number; y: number };
@@ -25,6 +26,7 @@ type Tool<T> = {
 
 export type Puzzle<S extends Size, T extends string> = {
   name: string;
+  solver: SolverAdapter<S>;
   instructions: Record<Mode, string>;
   tools: Record<Mode, readonly [Tool<T>, ...Tool<T>[]]>;
   create: (size: Size) => S;

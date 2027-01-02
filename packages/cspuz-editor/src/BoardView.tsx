@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent, Ref } from "react";
 import { renderBoardItems } from "puzzle-board";
+import type { BoardItem } from "puzzle-board";
 import {
   applyPointerStroke,
   extendPath,
@@ -27,6 +28,8 @@ function canHandleKey(event: KeyboardEvent) {
 
   const { target, key } = event;
   if (!(target instanceof HTMLElement)) return true;
+  if (target.matches('input[type="checkbox"]'))
+    return key !== " " && key !== "Enter";
   if (target.isContentEditable || target.matches("input, textarea, select"))
     return false;
   if (key === " " || key === "Enter")
@@ -75,6 +78,7 @@ type Props<S extends Size, T extends string> = {
   mode: Mode;
   tool: T;
   cursor: Cell;
+  solverItems?: BoardItem[];
   onEdit: (state: S, cursor: Cell) => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -88,6 +92,7 @@ export function BoardView<S extends Size, T extends string>({
   mode,
   tool,
   cursor,
+  solverItems,
   onEdit,
   onUndo,
   onRedo,
@@ -185,7 +190,11 @@ export function BoardView<S extends Size, T extends string>({
       : null;
   const selected = preview?.cursor ?? drag?.path[0] ?? cursor;
   const board = puzzle.board(preview?.state ?? state, mode);
-  const { component, svgWidth, svgHeight } = renderBoardItems([board], {
+  const display =
+    solverItems && !preview
+      ? { ...board, data: [...solverItems, ...board.data] }
+      : board;
+  const { component, svgWidth, svgHeight } = renderBoardItems([display], {
     unitSize,
     margin: 0,
   });
