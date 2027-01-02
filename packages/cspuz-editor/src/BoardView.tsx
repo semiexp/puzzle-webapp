@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import type { KeyboardEvent, PointerEvent, Ref } from 'react'
+import { renderBoardItems } from 'puzzle-board'
+import { applyPointerStroke, extendPath, inside, isClick, steps } from './editor.ts'
+import type { Cell, Direction, Mode, Puzzle, Size, Stroke } from './editor.ts'
+
+const unitSize = 60
+const arrowKeys: Record<string, Direction> = {
+  ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left',
+}
+
+type Drag = Stroke & { pointerId: number; origin: Cell }
+
+function point(event: PointerEvent<SVGSVGElement>, size: Size) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  return {
+    x: (event.clientX - rect.left) * size.width / rect.width,
+    y: (event.clientY - rect.top) * size.height / rect.height,
+  }
+}
+
+function cellAt(p: Cell) {
+  return { x: Math.floor(p.x), y: Math.floor(p.y) }
+}
+
+function move(drag: Drag, p: Cell, size: Size): Drag {
+  const dx = p.x - drag.origin.x
+  const dy = p.y - drag.origin.y
+  let direction: Direction | undefined
+  if (Math.max(Math.abs(dx), Math.abs(dy)) > 0.25) {
+    direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')
+  }
+  const cell = cellAt(p)
+  const last = drag.path[drag.path.length - 1]
+  if (inside(size, cell) && (last.x !== cell.x || last.y !== cell.y)) {
+    return { ...drag, direction, path: extendPath(drag.path, cell) }
+  }
+  return direction === drag.direction ? drag : { ...drag, direction }
+}
+
+type Props<S extends Size, T extends string> = {
+  puzzle: Puzzle<S, T>
+  state: S
+  mode: Mode
+  tool: T
+  cursor: Cell
+  onEdit: (state: S, cursor: Cell) => void
+  boardRef: Ref<SVGSVGElement>
+}
+
+export function BoardView<S extends Size, T extends string>({
+  puzzle, state, mode, tool, cursor, onEdit, boardRef,
+}: Props<S, T>) {
+  const [drag, setDrag] = useState<Drag>()
+
+  function start(event: PointerEvent<SVGSVGElement>) {
+    if (drag || !event.isPrimary || (event.button !== 0 && event.button !== 2)) return
+    const origin = point(event, state)
+    const cell = cellAt(origin)
+    if (!inside(state, cell)) return
+    event.preventDefault()
+    event.currentTarget.focus({ preventScroll: true })
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setDrag({ origin, path: [cell], pointerId: event.pointerId, erase: event.button === 2 })
+  }
+
+  function finish(event: PointerEvent<SVGSVGElement>) {
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const stroke = move(drag, point(event, state), state)
+    const result = applyPointerStroke(puzzle, state, mode, tool, cursor, stroke)
+    setDrag(undefined)
+    onEdit(result.state, result.cursor)
+  }
+
+  function keyDown(event: KeyboardEvent<SVGSVGElement>) {
+    if (event.ctrlKey || event.metaKey || event.altKey || drag) return
+    const { key } = event
+    const direction = arrowKeys[key]
+    if (direction) {
+      const step = steps[direction]
+      const cell = { x: cursor.x + step.x, y: cursor.y + step.y }
+      if (!event.shiftKey) {
+        if (inside(state, cell)) onEdit(state, cell)
+      } else if (mode === 'problem' || inside(state, cell)) {
+        const path = mode === 'problem' ? [cursor] : [cursor, cell]
+        const result = puzzle.stroke(state, mode, puzzle.tools[mode][0].id, { path, direction })
+        onEdit(result.state, result.cursor)
+      }
+    } else if (['Backspace', 'Delete', ' ', 'Enter'].includes(key)) {
+      const erase = key === 'Backspace' || key === 'Delete'
+      const result = puzzle.stroke(state, mode, tool, { path: [cursor], erase })
+      onEdit(result.state, result.cursor)
+    } else {
+      const next = puzzle.input(state, mode, cursor, key.toLowerCase())
+      if (next === state) return
+      onEdit(next, cursor)
+    }
+    event.preventDefault()
+  }
+
+  // Preview a gesture from the original state. Only pointer-up commits history.
+  const preview = drag && !isClick(mode, drag)
+    ? puzzle.stroke(state, mode, tool, drag) : null
+  const selected = preview?.cursor ?? drag?.path[0] ?? cursor
+  const board = puzzle.board(preview?.state ?? state, mode)
+  const { component, svgWidth, svgHeight } = renderBoardItems([board], { unitSize, margin: 0 })
+
+  return (
+    <svg ref={boardRef} className="board" tabIndex={0} role="application"
+      aria-label={`${puzzle.name}の盤面、${selected.y + 1}行${selected.x + 1}列を選択中`}
+      viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+      onPointerDown={start}
+      onPointerMove={event => {
+        if (drag?.pointerId !== event.pointerId) return
+        const p = point(event, state)
+        setDrag(previous => previous && move(previous, p, state))
+      }}
+      onPointerUp={finish}
+      onPointerCancel={() => setDrag(undefined)}
+      onLostPointerCapture={() => setDrag(undefined)}
+      onContextMenu={event => event.preventDefault()}
+      onKeyDown={keyDown}
+    >
+      {component}
+      <rect className="selection" x={selected.x * unitSize + 3} y={selected.y * unitSize + 3}
+        width={unitSize - 6} height={unitSize - 6} rx="2" />
+    </svg>
+  )
+}
