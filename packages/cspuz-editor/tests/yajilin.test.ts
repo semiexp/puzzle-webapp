@@ -10,7 +10,7 @@ const c = { x: 1, y: 2 }
 const d = { x: 2, y: 2 }
 
 test('the first problem click only moves the cursor, the next edits the selected cell', () => {
-  const state = yajilin.input(empty, 'problem', b, '2')
+  const state = yajilin.input(empty, 'problem', b, '1')
   for (const tool of yajilin.tools.problem) {
     for (const cell of [b, c]) {
       const selected = applyPointerStroke(yajilin, state, 'problem', tool.id, a, { path: [cell] })
@@ -19,7 +19,24 @@ test('the first problem click only moves the cursor, the next edits the selected
     }
   }
   const next = applyPointerStroke(yajilin, state, 'problem', 'standard', b, { path: [{ ...b }] })
-  assert.deepEqual(next.state.clues[6], { direction: 'up', count: 3 })
+  assert.deepEqual(next.state.clues[6], { direction: 'up', count: 2 })
+})
+
+test('clue counts are limited to half the longer side, rounded down', () => {
+  const cell = { x: 0, y: 0 }
+  for (const [width, height, limit] of [[5, 3, 2], [3, 8, 4], [3, 21, 10]]) {
+    let state = yajilin.create({ width, height })
+    for (const digit of String(limit)) {
+      state = yajilin.input(state, 'problem', cell, digit)
+    }
+    assert.deepEqual(state.clues[0], { direction: 'up', count: limit })
+    if (limit < 9) assert.equal(yajilin.input(state, 'problem', cell, String(limit + 1)), state)
+
+    const unknown = yajilin.stroke(state, 'problem', 'standard', { path: [cell] }).state
+    assert.equal(unknown.clues[0], '?')
+    const back = yajilin.stroke(unknown, 'problem', 'number', { path: [cell], rightButton: true }).state
+    assert.deepEqual(back, state)
+  }
 })
 
 test('a short directional drag or an answer click still edits an unselected cell', () => {
@@ -72,7 +89,7 @@ test('problem mode keeps every answer visible, including under new clues', () =>
   const answer = yajilin.stroke(black, 'answer', 'white', { path: [a] }).state
   assert.deepEqual(yajilin.board(answer, 'problem'), yajilin.board(answer, 'answer'))
 
-  const numbered = yajilin.input(answer, 'problem', b, '3')
+  const numbered = yajilin.input(answer, 'problem', b, '2')
   const overlapped = yajilin.stroke(numbered, 'problem', 'arrow', { path: [d] }).state
   assert.equal(overlapped.answer, answer.answer)
   const items = yajilin.board(overlapped, 'problem').data.map(entry => entry.item)

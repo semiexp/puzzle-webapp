@@ -19,7 +19,7 @@ const arrows: Record<Direction, Item> = {
 };
 
 function maxCount({ width, height }: Size) {
-  return Math.max(9, Math.floor(Math.max(width, height) / 2));
+  return Math.floor(Math.max(width, height) / 2);
 }
 
 function create({ width, height }: Size): Yajilin {
@@ -314,8 +314,9 @@ export const yajilin: Puzzle<Yajilin, Tool> = {
     const old = state.clues[i];
     const clue = old && old !== "?" ? old : null;
     const digit = Number(key);
-    const count =
-      clue?.count === 1 && 10 + digit <= maxCount(state) ? 10 + digit : digit;
+    const max = maxCount(state);
+    if (digit > max) return state;
+    const count = clue?.count === 1 && 10 + digit <= max ? 10 + digit : digit;
     return setClue(state, i, { direction: clue?.direction ?? "up", count });
   },
 };
