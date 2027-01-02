@@ -251,11 +251,23 @@ button.solver[aria-pressed="true"] {
 .solver-options {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px 12px;
+  min-height: 32px;
   margin: -6px 0 14px;
   font-size: 13px;
+}
+.solver-options button {
+  height: 32px;
+  padding: 0 10px;
+  font-size: inherit;
+  color: #107255;
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: var(--panel-shadow);
+}
+.solver-options button:hover {
+  background: #e7f5ef;
 }
 .solver-options [role="status"] {
   color: #107255;
@@ -268,6 +280,7 @@ button.solver[aria-pressed="true"] {
 .solver-options label {
   display: flex;
   align-items: center;
+  margin-left: auto;
   gap: 6px;
   cursor: pointer;
 }

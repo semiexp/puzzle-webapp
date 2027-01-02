@@ -4,7 +4,7 @@ import { BoardView } from "./BoardView.tsx";
 import { Icon } from "./Icon.tsx";
 import type { Cell, Mode, Puzzle, Size } from "./editor.ts";
 import { yajilin } from "./puzzles/yajilin.ts";
-import { useAutoSolve } from "./solver/useAutoSolve.ts";
+import { useSolver } from "./solver/useSolver.ts";
 
 function Menu({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -36,12 +36,13 @@ function Menu({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const modes = { problem: "問題", answer: "解答" } as const;
+const solveOnceLabel = "1 回だけ解く";
 const solverMessages = {
   working: "計算中…",
   unique: "唯一解",
   multiple: "複数解（確定部分のみ）",
   unsatisfiable: "解なし",
-  error: "自動解答に失敗しました",
+  error: "解答に失敗しました",
 };
 type Snapshot<S> = { state: S; cursor: Cell; mode: Mode };
 
@@ -64,13 +65,16 @@ function Editor<S extends Size, T extends string>({
     answer: puzzle.tools.answer[0].id,
   });
   const [zoom, setZoom] = useState(100);
-  const [autoSolve, setAutoSolve] = useState(false);
   const [includeAnswer, setIncludeAnswer] = useState(false);
   const newBoard = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLDialogElement>(null);
   const board = useRef<SVGSVGElement>(null);
   const { state, cursor, mode } = current;
-  const solution = useAutoSolve(puzzle.solver, state, autoSolve, includeAnswer);
+  const { autoSolve, solution, start, stop } = useSolver(
+    puzzle.solver,
+    state,
+    includeAnswer,
+  );
   const active = puzzle.tools[mode].find((t) => t.id === tools[mode])!;
 
   function focusBoard() {
@@ -211,26 +215,38 @@ function Editor<S extends Size, T extends string>({
               title="自動解答"
               className="solver"
               aria-pressed={autoSolve}
-              onClick={() => setAutoSolve(!autoSolve)}
+              onClick={() => (autoSolve ? stop() : start("auto"))}
             >
               <Icon name="computer" size={21} />
             </button>
           </div>
-          {solution.status !== "off" && (
-            <div className="solver-options">
+          <div className="solver-options">
+            {solution.status === "off" && (
+              <button onClick={() => start("once")}>
+                <Icon name="play" size={16} />
+                {solveOnceLabel}
+              </button>
+            )}
+            {!autoSolve && solution.status !== "off" && (
+              <button onClick={stop}>
+                <Icon name="close" size={16} />
+                {solution.status === "working" ? "中断" : "結果を消す"}
+              </button>
+            )}
+            {solution.status !== "off" && (
               <span role="status" data-status={solution.status}>
                 {solverMessages[solution.status]}
               </span>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={includeAnswer}
-                  onChange={(e) => setIncludeAnswer(e.target.checked)}
-                />
-                手入力の解答を条件に含める
-              </label>
-            </div>
-          )}
+            )}
+            <label>
+              <input
+                type="checkbox"
+                checked={includeAnswer}
+                onChange={(e) => setIncludeAnswer(e.target.checked)}
+              />
+              手入力の解答を条件に含める
+            </label>
+          </div>
           <div className="canvas">
             <div
               className="toolbox"
@@ -293,6 +309,7 @@ function Editor<S extends Size, T extends string>({
               width: Number(data.get("width")),
               height: Number(data.get("height")),
             };
+            if (!autoSolve) stop();
             edit(puzzle.create(size), { x: 0, y: 0 }, "problem");
             setTools({
               problem: puzzle.tools.problem[0].id,
@@ -347,9 +364,13 @@ function Editor<S extends Size, T extends string>({
           <p>{puzzle.instructions.problem}</p>
           <h3>解答</h3>
           <p>{puzzle.instructions.answer}</p>
-          <h3>自動解答</h3>
+          <h3>ソルバー</h3>
           <p>
-            パソコンのボタンで自動解答を切り替えます。すべての解に共通する部分を緑で表示します。×は線が通らない場所です。青い手入力の解答も条件に含めるには、チェックを入れてください。
+            「{solveOnceLabel}」の結果は、問題や解答条件を変更すると消えます。
+            パソコンのボタンで自動解答をオンにすると、変更のたびに解き直します。
+          </p>
+          <p>
+            すべての解に共通する部分を緑で表示します。×は線が通らない場所です。青い手入力の解答も条件に含めるには、チェックを入れてください。
           </p>
           <h3>
             <Icon name="keyboard" size={18} />

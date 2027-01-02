@@ -3,9 +3,48 @@ import { test, type TestContext } from 'node:test'
 import { yajilin } from '../src/puzzles/yajilin.ts'
 import { createSolverClient } from '../src/solver/client.ts'
 import { solveRequest } from '../src/solver/protocol.ts'
+import { updateJob } from '../src/solver/useSolver.ts'
 
 const board = yajilin.create({ width: 3, height: 2 })
 const cell = { x: 0, y: 0 }
+
+function requestFor(state: typeof board, includeAnswer = false) {
+  return JSON.stringify(solveRequest(yajilin.solver, state, includeAnswer))
+}
+
+test('a problem edit cancels a one-time solve and discards completed results', () => {
+  const pending = { mode: 'once', request: requestFor(board) } as const
+  const completed = { ...pending, result: { status: 'unsatisfiable' } } as const
+  const edited = yajilin.input(board, 'problem', cell, '?')
+  const resized = yajilin.create({ width: 2, height: 3 })
+  assert.equal(updateJob(pending, requestFor(edited)), null)
+  assert.equal(updateJob(completed, requestFor(edited)), null)
+  assert.equal(updateJob(completed, requestFor(resized)), null)
+})
+
+test('one-time results survive only edits that leave the solve conditions unchanged', () => {
+  const marked = yajilin.input(board, 'answer', cell, 'x')
+  const job = {
+    mode: 'once',
+    request: requestFor(board),
+    result: { status: 'solved', unique: true, facts: {} },
+  } as const
+  assert.equal(updateJob(job, requestFor(marked)), job)
+  assert.equal(updateJob(job, requestFor(board, true)), null)
+  const withAnswer = { ...job, request: requestFor(board, true) }
+  assert.equal(updateJob(withAnswer, requestFor(marked, true)), null)
+})
+
+test('only automatic solving requests a new solution after an edit', () => {
+  const job = {
+    mode: 'auto',
+    request: requestFor(board),
+    result: { status: 'unsatisfiable' },
+  } as const
+  const request = requestFor(yajilin.input(board, 'problem', cell, '?'))
+  assert.equal(updateJob(job, requestFor(board)), job)
+  assert.deepEqual(updateJob(job, request), { mode: 'auto', request })
+})
 
 test('manual answers only affect the request when opted in', () => {
   const marked = yajilin.input(board, 'answer', cell, 'x')
