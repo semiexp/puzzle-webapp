@@ -10,7 +10,7 @@ import { useSolver } from "./solver/useSolver.ts";
 
 function preserveEditorFocus(event: MouseEvent) {
   if (event.button !== 0 || !(event.target instanceof Element)) return;
-  if (!event.target.closest("button, .solver-options label")) return;
+  if (!event.target.closest("button") || event.target.closest(".menu")) return;
 
   // Cancel mouse focus, keeping clicks and Tab navigation intact.
   event.preventDefault();
@@ -19,7 +19,15 @@ function preserveEditorFocus(event: MouseEvent) {
   if (active instanceof HTMLElement && active.closest(".menu")) active.blur();
 }
 
-function Menu({ label, children }: { label: string; children: ReactNode }) {
+function Menu({
+  label,
+  compact = false,
+  children,
+}: {
+  label: string;
+  compact?: boolean;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -35,12 +43,27 @@ function Menu({ label, children }: { label: string; children: ReactNode }) {
         }
       }}
     >
-      <button ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {label}
+      <button
+        ref={trigger}
+        aria-label={compact ? label : undefined}
+        title={compact ? label : undefined}
+        aria-expanded={open}
+        onClick={(e) => {
+          e.currentTarget.focus({ preventScroll: true });
+          setOpen(!open);
+        }}
+      >
+        {!compact && label}
         <Icon name="chevron" size={13} />
       </button>
       {open && (
-        <div className="dropdown" onClick={() => setOpen(false)}>
+        <div
+          className="dropdown"
+          onClick={(e) => {
+            if (e.target instanceof Element && e.target.closest("button"))
+              setOpen(false);
+          }}
+        >
           {children}
         </div>
       )}
@@ -86,6 +109,7 @@ function Editor<S extends Size, T extends string>({
     includeAnswer,
   );
   const active = puzzle.tools[mode].find((t) => t.id === tools[mode])!;
+  const solvingOnce = !autoSolve && solution.status !== "off";
 
   function edit(next: S, position: Cell, nextMode = mode) {
     if (state !== next) {
@@ -223,52 +247,42 @@ function Editor<S extends Size, T extends string>({
                 {t("ui.analyze")}
               </button>
             </div>
-            <button
-              aria-label={t("solver.auto")}
-              title={t("solver.auto")}
-              className="solver"
-              aria-pressed={autoSolve}
-              onClick={() => (autoSolve ? stop() : start("auto"))}
-            >
-              <Icon name="computer" size={21} />
-            </button>
           </div>
-          <div className="solver-options">
-            {solution.status === "off" && (
-              <button onClick={() => start("once")}>
-                <Icon name="play" size={16} />
-                {t("solver.once")}
+          <div className="solver-row">
+            <span role="status" data-status={solution.status}>
+              {solution.status !== "off" && t(`solver.${solution.status}`)}
+            </span>
+            <div className="solver" role="group" aria-label={t("help.solver")}>
+              <button
+                disabled={autoSolve}
+                onClick={() => (solvingOnce ? stop() : start("once"))}
+              >
+                <Icon name={solvingOnce ? "close" : "play"} size={16} />
+                {!solvingOnce
+                  ? t("solver.once")
+                  : solution.status === "working"
+                    ? t("solver.stop")
+                    : t("solver.clear")}
               </button>
-            )}
-            {!autoSolve && solution.status !== "off" && (
-              <button onClick={stop}>
-                <Icon name="close" size={16} />
-                {solution.status === "working"
-                  ? t("solver.stop")
-                  : t("solver.clear")}
+              <button
+                aria-pressed={autoSolve}
+                onClick={() => (autoSolve ? stop() : start("auto"))}
+              >
+                <Icon name="computer" size={17} />
+                {t("solver.auto")}
               </button>
-            )}
-            {solution.status !== "off" && (
-              <span role="status" data-status={solution.status}>
-                {t(`solver.${solution.status}`)}
-              </span>
-            )}
-            <label
-              onClick={(e) => {
-                // Native label activation would also focus the checkbox.
-                if (e.detail > 0 && e.target === e.currentTarget) {
-                  e.preventDefault();
-                  e.currentTarget.control?.click();
-                }
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={includeAnswer}
-                onChange={(e) => setIncludeAnswer(e.target.checked)}
-              />
-              {t("solver.includeAnswer")}
-            </label>
+              <Menu label={t("solver.options")} compact>
+                {/* Keep the menu focused until the label activates its input. */}
+                <label onMouseDown={(e) => e.preventDefault()}>
+                  <input
+                    type="checkbox"
+                    checked={includeAnswer}
+                    onChange={(e) => setIncludeAnswer(e.target.checked)}
+                  />
+                  {t("solver.includeAnswer")}
+                </label>
+              </Menu>
+            </div>
           </div>
           <div className="canvas">
             <div

@@ -251,52 +251,64 @@ h1 {
   box-shadow: 0 2px 5px #244cca29;
 }
 .solver {
-  width: 46px;
-  height: 46px;
-  flex: none;
-}
-button.solver[aria-pressed="true"] {
-  color: white;
-  background: #108160;
-  border-color: #108160;
-}
-.solver-options {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  min-height: 32px;
-  margin: -6px 0 14px;
+  padding: 3px;
+  gap: 2px;
+  color: #107255;
+}
+.solver button {
+  height: 32px;
+  padding: 0 9px;
   font-size: 13px;
 }
-.solver-options button {
-  height: 32px;
-  padding: 0 10px;
-  font-size: inherit;
-  color: #107255;
-  background: white;
-  border: 1px solid var(--border);
-  box-shadow: var(--panel-shadow);
+.solver > button:first-child {
+  width: 9em;
 }
-.solver-options button:hover {
+.solver button:enabled:not([aria-pressed="true"]):hover,
+.solver button[aria-expanded="true"] {
   background: #e7f5ef;
 }
-.solver-options [role="status"] {
+.solver button[aria-pressed="true"],
+.solver button[aria-pressed="true"]:hover {
+  color: white;
+  background: #108160;
+}
+.solver-row {
+  /* Status text must not change the workspace width or push the board down. */
+  contain: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 40px;
+  align-items: center;
+  column-gap: 10px;
+  margin: -8px 0 14px;
+  font-size: 13px;
+}
+.solver-row [role="status"] {
+  line-height: 18px;
   color: #107255;
   font-weight: 600;
 }
-.solver-options [data-status="unsatisfiable"],
-.solver-options [data-status="error"] {
+.solver-row [data-status="unsatisfiable"],
+.solver-row [data-status="error"] {
   color: #b52d2d;
 }
-.solver-options label {
+.solver .dropdown {
+  z-index: 1;
+  left: auto;
+  right: 0;
+  width: max-content;
+  color: #1b273d;
+}
+.solver label {
   display: flex;
   align-items: center;
-  margin-left: auto;
-  gap: 6px;
+  padding: 9px;
+  gap: 8px;
   cursor: pointer;
 }
-.solver-options input {
+.solver input {
   margin: 0;
   width: 16px;
   height: 16px;
@@ -519,7 +531,7 @@ footer button {
 
 @media (max-width: 680px) {
   .brand > span:last-child,
-  .menu svg {
+  nav .menu svg {
     display: none;
   }
   nav {
@@ -541,7 +553,7 @@ footer button {
   .actions button {
     width: 32px;
   }
-  .menu:last-child .dropdown {
+  nav .menu:last-child .dropdown {
     left: auto;
     right: -50px;
   }
@@ -573,11 +585,6 @@ footer button {
   .modes svg {
     display: none;
   }
-  .solver {
-    width: 39px;
-    height: 39px;
-    border-radius: 10px;
-  }
   .canvas {
     grid-template-columns: 68px minmax(0, 1fr);
   }
@@ -605,6 +612,22 @@ footer button {
   }
   .hints span {
     gap: 4px;
+  }
+}
+
+@media (max-width: 530px) {
+  .solver-row {
+    grid-template-columns: 1fr;
+    grid-template-rows: 40px 20px;
+    justify-items: end;
+    row-gap: 4px;
+    margin-bottom: 6px;
+  }
+  .solver {
+    grid-row: 1;
+  }
+  .solver-row [role="status"] {
+    font-size: 12px;
   }
 }
 

@@ -31,6 +31,7 @@
   },
   "solver": {
     "auto": "Auto-solve",
+    "options": "Solver options",
     "once": "Solve once",
     "stop": "Stop",
     "clear": "Clear result",
@@ -44,8 +45,8 @@
   "help": {
     "title": "How to use the editor",
     "solver": "Solver",
-    "solving": "Changing the puzzle or its constraints clears the result of “{{once}}”. Click the computer icon to turn on auto-solve and run the solver after every change.",
-    "results": "Green marks show what all solutions have in common. An × marks an edge the loop cannot cross. Select the checkbox to make the solver respect your blue answer marks.",
+    "solving": "Changing the puzzle or its constraints clears the result of “{{once}}”. Turn on Auto-solve to run the solver after every change.",
+    "results": "Green marks show what all solutions have in common. An × marks an edge the loop cannot cross. To include your blue answer marks, select the checkbox in the menu next to Auto-solve.",
     "shortcuts": "Keyboard and mouse",
     "arrows": "Arrow keys",
     "move": "Move the selection",
