@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { BoardView } from "./BoardView.tsx";
 import { Icon } from "./Icon.tsx";
 import type { Cell, Mode, Puzzle, Size } from "./editor.ts";
-import { example, yajilin } from "./puzzles/yajilin.ts";
+import { yajilin } from "./puzzles/yajilin.ts";
 import { useAutoSolve } from "./solver/useAutoSolve.ts";
 
 function Menu({ label, children }: { label: string; children: ReactNode }) {
@@ -48,15 +48,13 @@ type Snapshot<S> = { state: S; cursor: Cell; mode: Mode };
 function Editor<S extends Size, T extends string>({
   puzzle,
   initial,
-  start,
 }: {
   puzzle: Puzzle<S, T>;
   initial: S;
-  start: Cell;
 }) {
   const [current, setCurrent] = useState<Snapshot<S>>({
     state: initial,
-    cursor: start,
+    cursor: { x: 0, y: 0 },
     mode: "problem",
   });
   const [past, setPast] = useState<Snapshot<S>[]>([]);
@@ -378,5 +376,6 @@ function Editor<S extends Size, T extends string>({
 }
 
 export default function App() {
-  return <Editor puzzle={yajilin} initial={example()} start={{ x: 1, y: 1 }} />;
+  const initial = yajilin.create({ width: 10, height: 10 });
+  return <Editor puzzle={yajilin} initial={initial} />;
 }

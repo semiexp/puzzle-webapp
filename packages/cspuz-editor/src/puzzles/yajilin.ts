@@ -322,10 +322,3 @@ export const yajilin: Puzzle<Yajilin, Tool> = {
     return setClue(state, i, { direction: clue?.direction ?? "up", count });
   },
 };
-
-export function example() {
-  const state = create({ width: 6, height: 6 });
-  state.clues[5] = { direction: "down", count: 2 };
-  state.clues[7] = { direction: "up", count: 0 };
-  return state;
-}
