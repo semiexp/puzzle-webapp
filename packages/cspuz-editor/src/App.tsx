@@ -268,7 +268,7 @@ function Editor<S extends Size, T extends string>({
                 aria-pressed={autoSolve}
                 onClick={() => (autoSolve ? stop() : start("auto"))}
               >
-                <Icon name="computer" size={17} />
+                <Icon name="autoSolve" size={18} />
                 {t("solver.auto")}
               </button>
               <Menu label={t("solver.options")} compact>
